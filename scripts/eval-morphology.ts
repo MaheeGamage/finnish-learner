@@ -5,8 +5,8 @@
  *   curl -LO https://raw.githubusercontent.com/UniversalDependencies/UD_Finnish-TDT/master/fi_tdt-ud-test.conllu
  *   npm run eval:morphology -- fi_tdt-ud-test.conllu
  *
- * Read scores as relative (before/after a change): the treebank's idea of a base form
- * sometimes differs from ours, e.g. nopeasti → nopeasti (we say nopea), me → minä.
+ * TOTAL is strict. "ours" also accepts the two places where we deliberately differ from the
+ * treebank: plural pronouns (we say me, it says minä) and -sti adverbs (nopea, not nopeasti).
  */
 import { readFileSync } from 'node:fs';
 import { FinnishMorphologyAnalyzer } from '../src/modules/morphology/adapters/FinnishMorphologyAnalyzer.ts';
@@ -14,6 +14,12 @@ import { FinnishMorphologyAnalyzer } from '../src/modules/morphology/adapters/Fi
 const TOP_ERRORS = 40;
 const SKIP = new Set(['PUNCT', 'SYM', 'X', '_']);
 const norm = (s: string) => s.replace(/#/g, '').replace(/^-+|-+$/g, '').toLowerCase();
+const PLURAL_PRONOUN: Record<string, string> = {
+  me: 'minä', te: 'sinä', he: 'hän', ne: 'se', nämä: 'tämä', nuo: 'tuo',
+};
+const sameByOurRules = (got: string, gold: string, form: string) =>
+  PLURAL_PRONOUN[got] === gold ||
+  (gold.endsWith('sti') && gold === form && got !== form && got.slice(0, 3) === form.slice(0, 3));
 const pct = (a: number, b: number) => `${((100 * a) / b).toFixed(1)}%`;
 
 const files = process.argv.slice(2);
@@ -28,6 +34,7 @@ await analyzer.init();
 for (const file of files) {
   const groups = new Map<string, { n: number; ok: number; none: number }>();
   const errors = new Map<string, number>();
+  let ours = 0;
 
   for (const line of readFileSync(file, 'utf8').split('\n')) {
     const [id, form, goldLemma, pos, , feats] = line.split('\t');
@@ -36,6 +43,8 @@ for (const file of files) {
     const got = analyzer.analyse(form)?.baseForm ?? null;
     const gold = norm(goldLemma);
     const ok = got !== null && norm(got) === gold;
+    const accepted = ok || (got !== null && sameByOurRules(norm(got), gold, form.toLowerCase()));
+    if (accepted) ours++;
     const group = feats.includes('VerbForm=Part') ? `${pos} participle` : pos;
 
     for (const key of ['TOTAL', group]) {
@@ -45,7 +54,7 @@ for (const file of files) {
       if (got === null) g.none++;
       groups.set(key, g);
     }
-    if (!ok) {
+    if (!accepted) {
       const key = `${form.toLowerCase()} → ${got ?? '(nothing)'}, expected ${gold} [${group}]`;
       errors.set(key, (errors.get(key) ?? 0) + 1);
     }
@@ -58,6 +67,7 @@ for (const file of files) {
         `  wrong ${pct(g.n - g.ok - g.none, g.n).padStart(6)}  no result ${pct(g.none, g.n).padStart(6)}`,
     );
   }
+  console.log(`TOTAL (ours)              correct ${pct(ours, groups.get('TOTAL')!.n).padStart(6)}`);
   console.log('\nMost frequent mismatches:');
   for (const [key, n] of [...errors].sort((a, b) => b[1] - a[1]).slice(0, TOP_ERRORS)) {
     console.log(`${String(n).padStart(4)}  ${key}`);

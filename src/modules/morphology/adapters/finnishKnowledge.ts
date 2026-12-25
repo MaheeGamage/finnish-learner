@@ -22,6 +22,7 @@ export const CLASS_LABEL: Record<string, string> = {
   nimisana:       'noun',
   teonsana:       'verb',
   laatusana:      'adjective',
+  nimisana_laatusana: 'adjective', // both noun and adjective, e.g. suomalainen
   seikkasana:     'adverb',
   asemosana:      'pronoun',
   suhdesana:      'postposition',
@@ -47,6 +48,19 @@ export const MOOD_LABEL: Record<string, string> = {
   conditional: 'conditional',
   imperative:  'imperative',
   potential:   'potential',
+  'A-infinitive':     'infinitive',
+  'MA-infinitive':    'MA-infinitive',
+  'E-infinitive':     'E-infinitive',
+  'MINEN-infinitive': 'MINEN-infinitive',
+};
+
+/** Possessive suffix → English. The 3rd person doesn't distinguish number or gender. */
+export const POSSESSIVE_LABEL: Record<string, string> = {
+  '1s': 'my',
+  '2s': 'your',
+  '1p': 'our',
+  '2p': 'your, pl',
+  '3':  'his/her/their',
 };
 
 export const PERSON_LABEL: Record<string, string> = {

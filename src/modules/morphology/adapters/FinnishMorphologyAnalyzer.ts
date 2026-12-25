@@ -1,3 +1,4 @@
+import type { Analysis, Voikko } from '@yongsk0066/voikko';
 import type { MorphologyAnalyzer, MorphologyResult } from '../ports/MorphologyAnalyzer';
 import {
   SIJAMUOTO_INFO,
@@ -7,115 +8,137 @@ import {
   PERSON_LABEL,
   COMPARISON_LABEL,
   PARTICIPLE_LABEL,
+  POSSESSIVE_LABEL,
 } from './finnishKnowledge.ts';
 import { buildDerivation } from './deriveInflection.ts';
-import type { Voikko } from '@yongsk0066/voikko';
+import { pickAlternatives, rankReadings, type Lexicon, type Reading } from './selectReading.ts';
+import { SPOKEN_FORMS } from './spokenForms.ts';
+
+const label = (table: Record<string, string>, key: string | undefined): string | null =>
+  key ? table[key] ?? null : null;
+
+/** Participles are listed under their verb, so they are verbs here too. */
+const wordClassOf = ({ analysis: a, lemma }: Reading): string | null =>
+  a.PARTICIPLE && lemma !== a.BASEFORM ? 'verb' : label(CLASS_LABEL, a.CLASS);
 
 export class FinnishMorphologyAnalyzer implements MorphologyAnalyzer {
   private voikko: Voikko | null = null;
+  private lexicon: Lexicon | null = null;
 
   async init(): Promise<void> {
-    const { Voikko } = await import('@yongsk0066/voikko');
+    // Both are loaded on demand to stay out of the page's initial bundle.
+    const [{ Voikko }, { loadLexicon }] = await Promise.all([
+      import('@yongsk0066/voikko'),
+      import('./lexicon.ts'),
+    ]);
+    this.lexicon = loadLexicon();
     this.voikko = await Voikko.init();
   }
 
   analyse(word: string): MorphologyResult | null {
-    if (!this.voikko) return null;
+    if (!this.voikko || !this.lexicon) return null;
 
     // Strip leading/trailing punctuation and whitespace before analysis.
-    // Finnish letters: a-z plus ä, ö, å (and uppercase). Hyphens inside compound
-    // words are kept by only stripping from the edges.
+    // Hyphens inside compound words are kept by only stripping from the edges.
     const clean = word.replace(/^[^a-zA-ZäöåÄÖÅ]+|[^a-zA-ZäöåÄÖÅ]+$/g, '');
     if (!clean) return null;
+    const surface = clean.toLowerCase();
 
-    const analyses = this.voikko.analyze(clean.toLowerCase());
-    if (!analyses.length) return null;
+    const readings = rankReadings(clean, this.voikko.analyze(surface), this.lexicon);
 
-    // Prefer an analysis that has a recognisable CLASS; fall back to first.
-    const a = analyses.find(x => x.CLASS && CLASS_LABEL[x.CLASS]) ?? analyses[0];
-
-    const baseForm = a.BASEFORM ?? word;
-    const wordClass = a.CLASS ? (CLASS_LABEL[a.CLASS] ?? null) : null;
-
-    const parts: string[] = [];
-
-    // Case (nouns/pronouns) — skip nominative, it's the base form itself.
-    if (a.SIJAMUOTO && a.SIJAMUOTO !== 'nimento' && a.SIJAMUOTO !== 'kerrontosti') {
-      const info = SIJAMUOTO_INFO[a.SIJAMUOTO];
-      if (info) parts.push(info.label);
+    const fixed = this.lexicon.fixed.get(surface);
+    if (fixed) {
+      return bareResult(surface, fixed, null, this.alternatives(readings, surface));
+    }
+    if (!readings.length) {
+      const spoken = Object.hasOwn(SPOKEN_FORMS, surface) ? SPOKEN_FORMS[surface] : null;
+      return spoken && bareResult(spoken[1], spoken[2], `spoken form of ${spoken[0]}`, []);
     }
 
-    // Tense (verbs)
-    if (a.TENSE) {
-      const label = TENSE_LABEL[a.TENSE];
-      if (label) parts.push(label);
-    }
-
-    // Mood — skip indicative to save space (it's the default)
-    if (a.MOOD && a.MOOD !== 'indicative') {
-      const label = MOOD_LABEL[a.MOOD];
-      if (label) parts.push(label);
-    }
-
-    // Person (verbs)
-    if (a.PERSON) {
-      const label = PERSON_LABEL[a.PERSON];
-      if (label) parts.push(label);
-    }
-
-    // Number — only show plural (singular is the default)
-    if (a.NUMBER === 'plural') {
-      parts.push('pl');
-    }
-
-    // Comparison (adjectives) — skip positive (it's the base)
-    if (a.COMPARISON && a.COMPARISON !== 'positive') {
-      const label = COMPARISON_LABEL[a.COMPARISON];
-      if (label) parts.push(label);
-    }
-
-    // Participle
-    if (a.PARTICIPLE) {
-      const label = PARTICIPLE_LABEL[a.PARTICIPLE];
-      if (label) parts.push(label);
-    }
-
-    // Possessive suffix
-    if (a.POSSESSIVE) {
-      parts.push(`+${a.POSSESSIVE} possessive`);
-    }
-
-    const caseInfo =
-      a.SIJAMUOTO && a.SIJAMUOTO !== 'nimento' && a.SIJAMUOTO !== 'kerrontosti'
-        ? SIJAMUOTO_INFO[a.SIJAMUOTO] ?? null
-        : null;
-
-    const suffix = caseInfo?.suffix ?? null;
-    const meaning = caseInfo?.meaning ?? null;
-    const formSummary = parts.length > 0 ? parts.join(' · ') : null;
-
-    const derivation = buildDerivation({
-      baseForm: baseForm.toLowerCase(),
-      surfaceWord: clean.toLowerCase(),
-      fstOutput: a.FSTOUTPUT ?? null,
-      case: caseInfo ? { label: caseInfo.label, meaning: caseInfo.meaning } : null,
-      person: a.PERSON ? PERSON_LABEL[a.PERSON] ?? null : null,
-      tense: a.TENSE ? TENSE_LABEL[a.TENSE] ?? null : null,
-      mood: a.MOOD && a.MOOD !== 'indicative' ? MOOD_LABEL[a.MOOD] ?? null : null,
-      plural: a.NUMBER === 'plural',
-      participle: a.PARTICIPLE ? PARTICIPLE_LABEL[a.PARTICIPLE] ?? null : null,
-      comparison:
-        a.COMPARISON && a.COMPARISON !== 'positive'
-          ? COMPARISON_LABEL[a.COMPARISON] ?? null
-          : null,
-      possessive: a.POSSESSIVE ? `+${a.POSSESSIVE} possessive` : null,
-    });
-
-    return { baseForm, wordClass, formSummary, suffix, meaning, derivation };
+    const [best] = readings;
+    return { ...describe(best, surface), alternatives: this.alternatives(readings, best.lemma) };
   }
 
   terminate(): void {
     this.voikko?.terminate();
     this.voikko = null;
   }
+
+  private alternatives(readings: Reading[], shownLemma: string): MorphologyResult['alternatives'] {
+    return pickAlternatives(readings, shownLemma, this.lexicon!).map((r) => ({
+      baseForm: r.lemma,
+      wordClass: wordClassOf(r),
+    }));
+  }
+}
+
+function bareResult(
+  baseForm: string,
+  wordClass: string,
+  formSummary: string | null,
+  alternatives: MorphologyResult['alternatives'],
+): MorphologyResult {
+  return { baseForm, wordClass, formSummary, suffix: null, meaning: null, derivation: null, alternatives };
+}
+
+/**
+ * The clitic as written. Voikko tags some ("…ssa[Fkin][Ef]kin") and leaves others
+ * attached to the ending ("…[Ef]lihan[Ef]" for olihan).
+ */
+const cliticOf = (a: Analysis): string | null =>
+  a.FSTOUTPUT?.match(/\[F[a-z]+\](?:\[E[a-z]\])?([a-zäö]+)$/)?.[1] ??
+  a.FSTOUTPUT?.match(/(h[aä]n|p[aä])\[Ef\]$/)?.[1] ??
+  null;
+
+function describe(reading: Reading, surface: string): Omit<MorphologyResult, 'alternatives'> {
+  const { analysis: a, lemma: baseForm } = reading;
+  const wordClass = wordClassOf(reading);
+
+  const isAdverb = a.SIJAMUOTO === 'kerrontosti';
+  // Nominative is the base form's own case, so it isn't worth mentioning.
+  const caseInfo =
+    a.SIJAMUOTO && a.SIJAMUOTO !== 'nimento' && !isAdverb ? SIJAMUOTO_INFO[a.SIJAMUOTO] ?? null : null;
+  const tense = label(TENSE_LABEL, a.TENSE);
+  const mood = a.MOOD === 'indicative' ? null : label(MOOD_LABEL, a.MOOD);
+  const person = label(PERSON_LABEL, a.PERSON);
+  const participle = label(PARTICIPLE_LABEL, a.PARTICIPLE);
+  const comparison = label(COMPARISON_LABEL, a.COMPARISON); // "positive" has no label
+  const possessive = label(POSSESSIVE_LABEL, a.POSSESSIVE);
+  const plural = a.NUMBER === 'plural';
+
+  const isPlainInfinitive = a.MOOD === 'A-infinitive' && !a.POSSESSIVE;
+  const parts = [
+    isAdverb && 'adverb (-ly)',
+    participle,
+    caseInfo?.label,
+    tense,
+    !isPlainInfinitive && mood,
+    person,
+    plural && 'pl',
+    comparison,
+    possessive && `possessive (${possessive})`,
+  ].filter(Boolean);
+
+  return {
+    baseForm,
+    wordClass,
+    formSummary: parts.length ? parts.join(' · ') : null,
+    suffix: caseInfo?.suffix ?? null,
+    meaning: caseInfo?.meaning ?? null,
+    derivation: buildDerivation({
+      baseForm: baseForm.toLowerCase(),
+      surfaceWord: surface,
+      isVerb: a.CLASS === 'teonsana' || wordClass === 'verb',
+      case: caseInfo && { label: caseInfo.label, meaning: caseInfo.meaning },
+      person,
+      tense,
+      mood,
+      plural,
+      participle: wordClass === 'verb' ? participle : null,
+      comparison,
+      possessive,
+      clitic: cliticOf(a),
+      adverb: isAdverb,
+    }),
+  };
 }

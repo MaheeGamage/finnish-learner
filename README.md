@@ -96,6 +96,12 @@ Finnish morphological analysis (base form + grammatical features shown in the ho
 
 **License:** [MPL 1.1 / GPL 2+ / LGPL 2.1+](https://github.com/yongsk0066/corevoikko/blob/master/LICENSE) — the same tri-license as the upstream Voikko project.
 
+### Turku Dependency Treebank (word-frequency data)
+
+`src/modules/morphology/adapters/lexicon.data.ts` holds word lists derived from [UD_Finnish-TDT](https://github.com/UniversalDependencies/UD_Finnish-TDT) (© University of Turku BioNLP group and contributors), used to choose the most likely base form when a word is ambiguous. Regenerate it with `scripts/build-morphology-lexicon.ts`.
+
+**License:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the derived file is under the same license.
+
 ---
 
 > For agent/AI contributor documentation see [agent.md](agent.md) and [.agent/](.agent/).
