@@ -1,5 +1,5 @@
 ---
-status: in-review    # to-do | in-progress | in-review | done
+status: done    # to-do | in-progress | in-review | done
 owner: both
 goal: "[[002-build-v2-mvp]]"
 ---
@@ -33,3 +33,4 @@ goal: "[[002-build-v2-mvp]]"
   TDT 79.4% → 88.9%, FTB 81.1% → 90.3% (91.1% / 91.9% counting our agreed differences
   from the treebank). Frequency data comes from the TDT train split only (CC BY-SA 4.0,
   credited in README). Breakdown now splits each ending into its own step.
+- 2026-12-25: Marked `done` by human, after PR #28 merged. [ai]

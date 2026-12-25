@@ -30,7 +30,7 @@ translation and linguistic context as you read.
 ### [002-build-v2-mvp](goals/002-build-v2-mvp.md) — active
 
 - [[task-019_centralized-app-config]] — in-review
-- [[task-021_improve-base-form-accuracy]] — in-review
+- [[task-022_context-aware-base-forms]] — to-do (parked)
 
 ## Output locations
 
@@ -55,7 +55,6 @@ translation and linguistic context as you read.
 
 ## Notes
 
-- Base forms could be chosen from sentence context with a self-hosted Stanza service (not built). Research in [[task-022_context-aware-base-forms]].
 - Tooltip word-class badge (`[verb]`/`[noun]`) comes from Wiktionary `partOfSpeech`, which is often null — could fall back to Voikko `wordClass` (already computed). Deferred from [[task-017_morphology-derivation-trace]].
 - Need to check whether we can reduce the google oauth scope to single seet rather than having full `spreadsheets` scope.
 - UI need to be improved
