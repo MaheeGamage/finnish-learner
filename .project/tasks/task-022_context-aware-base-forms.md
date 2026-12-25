@@ -1,5 +1,5 @@
 ---
-status: in-review    # to-do | in-progress | in-review | done
+status: done    # to-do | in-progress | in-review | done
 owner: both
 goal: "[[002-build-v2-mvp]]"
 ---
@@ -62,5 +62,5 @@ Base forms in the reader are chosen from sentence context, accuracy beats the cu
 - 2026-12-25: Links [ai]. Models: https://huggingface.co/stanfordnlp/stanza-fi (needs `pos`, `lemma`,
   `pretrain`, `forward_charlm`, `backward_charlm`, plus `tokenize` and `mwt` for raw text).
   UDPipe: https://github.com/ufal/udpipe/tree/udpipe-2
-- 2026-12-25: Marked `in-review` at the human's request, after PR #28 merged. Research is complete;
-  the build steps above are not started. [ai]
+- 2026-12-25: Marked `done` by human: closed as a research task. The build steps above were not
+  started; they need a new task if picked up. [ai]
