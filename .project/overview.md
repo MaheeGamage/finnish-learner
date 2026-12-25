@@ -31,6 +31,7 @@ translation and linguistic context as you read.
 
 - [[task-019_centralized-app-config]] — in-review
 - [[task-021_improve-base-form-accuracy]] — in-review
+- [[task-022_context-aware-base-forms]] — to-do (parked)
 
 ## Output locations
 
