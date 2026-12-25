@@ -342,6 +342,11 @@ export default function TranslatableWord({
         ? `${TEXT_COLORS.HIGHLIGHTED} ${BACKGROUND_COLORS.HIGHLIGHTED}`
         : TEXT_COLORS.DEFAULT;
 
+    // Fallback line for words without a step-by-step derivation (irregular, fixed or spoken forms).
+    const showBaseFormLine = !!morphology && !morphology.derivation && (
+        !!morphology.formSummary || morphology.baseForm.toLowerCase() !== cleanWord.toLowerCase()
+    );
+
     return (
         <span
             ref={wordRef}
@@ -418,7 +423,7 @@ export default function TranslatableWord({
                                         className={`font-mono ${
                                             step.kind === 'base'
                                                 ? 'text-indigo-200'
-                                                : step.kind === 'gradation'
+                                                : step.kind === 'gradation' || step.kind === 'stem'
                                                 ? 'text-indigo-300'
                                                 : 'text-white font-semibold'
                                         }`}
@@ -429,7 +434,7 @@ export default function TranslatableWord({
                                         {step.marker && (
                                             <span
                                                 className={`font-mono font-semibold ${
-                                                    step.kind === 'gradation'
+                                                    step.kind === 'gradation' || step.kind === 'stem'
                                                         ? 'text-amber-400'
                                                         : 'text-indigo-300'
                                                 }`}
@@ -442,18 +447,30 @@ export default function TranslatableWord({
                                 </Fragment>
                             ))}
                         </span>
-                    ) : morphology?.formSummary ? (
+                    ) : morphology && showBaseFormLine ? (
                         <span className="block text-xs text-indigo-300 mt-0.5 leading-snug">
                             <span className="text-indigo-200 font-medium">{morphology.baseForm}</span>
                             {morphology.suffix && (
                                 <span className="text-indigo-400"> {morphology.suffix}</span>
                             )}
-                            <span className="text-indigo-400"> · {morphology.formSummary}</span>
+                            {morphology.formSummary && (
+                                <span className="text-indigo-400"> · {morphology.formSummary}</span>
+                            )}
                             {morphology.meaning && (
                                 <span className="text-indigo-300"> — {morphology.meaning}</span>
                             )}
                         </span>
                     ) : null}
+
+                    {/* Genuinely ambiguous words: other base forms the reader may have met. */}
+                    {!!morphology?.alternatives.length && (
+                        <span className="block text-xs text-gray-400 mt-0.5 leading-snug">
+                            also:{' '}
+                            {morphology.alternatives
+                                .map((a) => (a.wordClass ? `${a.baseForm} (${a.wordClass})` : a.baseForm))
+                                .join(', ')}
+                        </span>
+                    )}
                 </span>
             )}
         </span>

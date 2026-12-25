@@ -1,11 +1,11 @@
 /**
  * One checkpoint in the base-form → surface-word transformation. Split so the UI
- * can style the highlighted token distinctly (amber for gradation, indigo for an
- * ending) without parsing strings.
+ * can style the highlighted token distinctly (amber for a change inside the
+ * stem, indigo for an ending) without parsing strings.
  */
 export interface DerivationStep {
   /** What kind of change this step is — drives styling. */
-  kind: 'base' | 'gradation' | 'suffix';
+  kind: 'base' | 'gradation' | 'stem' | 'suffix';
   /** Highlighted token: "" for the base, e.g. "kk→k" (gradation) or "-n" (ending). */
   marker: string;
   /** Rest of the explanation, e.g. "consonant gradation", "inessive (in/inside)". */
@@ -51,6 +51,11 @@ export interface MorphologyResult {
    * callers degrade to baseForm + formSummary. See {@link Derivation}.
    */
   derivation: Derivation | null;
+  /**
+   * Other plausible base forms when the word is genuinely ambiguous, most likely first,
+   * e.g. "tuli" → tulla (came), also: tuli (fire). Usually empty.
+   */
+  alternatives: { baseForm: string; wordClass: string | null }[];
 }
 
 export interface MorphologyAnalyzer {
