@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\"",
+    "eval:morphology": "node scripts/eval-morphology.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

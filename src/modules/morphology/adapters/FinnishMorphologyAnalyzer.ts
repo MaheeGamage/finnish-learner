@@ -7,8 +7,8 @@ import {
   PERSON_LABEL,
   COMPARISON_LABEL,
   PARTICIPLE_LABEL,
-} from './finnishKnowledge';
-import { buildDerivation } from './deriveInflection';
+} from './finnishKnowledge.ts';
+import { buildDerivation } from './deriveInflection.ts';
 import type { Voikko } from '@yongsk0066/voikko';
 
 export class FinnishMorphologyAnalyzer implements MorphologyAnalyzer {
