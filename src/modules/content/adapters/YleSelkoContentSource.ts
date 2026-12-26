@@ -121,10 +121,12 @@ function extractArticleText(html: string): string {
   // Step 1: scope to <article> to avoid nav/header/footer noise.
   // Slicing from the opening tag is enough — we don't need to find the closing tag.
   const articleIdx = html.search(/<article[\s>]/i);
-  const scope = articleIdx !== -1 ? html.slice(articleIdx) : html;
+  const scope = (articleIdx !== -1 ? html.slice(articleIdx) : html)
+    // Code inside the article is not text.
+    .replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/gi, '');
 
   const lines: string[] = [];
-  const tagRe = /<(h2|p)[^>]*>([\s\S]*?)<\/\1>/gi;
+  const tagRe = /<(h2|p)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi;
   let m: RegExpExecArray | null;
   const seen = new Set<string>();
 
