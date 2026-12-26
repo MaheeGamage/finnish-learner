@@ -26,8 +26,15 @@ function urlToId(url: string): string {
   const clean = url.split('?')[0];
   return YLE_ID_PREFIX + encodeURIComponent(clean);
 }
-function idToUrl(id: string): string {
-  return decodeURIComponent(id.slice(YLE_ID_PREFIX.length));
+/** Null unless it is a yle.fi page: the id comes from the URL, and the server fetches whatever it names. */
+function idToUrl(id: string): string | null {
+  try {
+    const url = new URL(decodeURIComponent(id.slice(YLE_ID_PREFIX.length)));
+    const isYle = url.hostname === 'yle.fi' || url.hostname.endsWith('.yle.fi');
+    return url.protocol === 'https:' && isYle ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 export function isYleId(id: string): boolean {
@@ -189,6 +196,7 @@ async function getById(id: string): Promise<ContentItem | null> {
   if (!isYleId(id)) return null;
 
   const url = idToUrl(id);
+  if (!url) return null;
 
   let html: string;
   try {

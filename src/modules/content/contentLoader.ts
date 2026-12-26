@@ -70,11 +70,9 @@ export async function getAllContentMetadata(): Promise<Omit<ContentItem, 'conten
 // Get a specific content file by ID
 export async function getContentById(id: string): Promise<ContentItem | null> {
   try {
+    // Match against the real file list: `id` comes from the URL, so "../" must not reach the path.
+    if (!(await getContentFiles()).includes(`${id}.md`)) return null;
     const fullPath = path.join(CONTENT_DIRECTORY, `${id}.md`);
-    
-    if (!fs.existsSync(fullPath)) {
-      return null;
-    }
     
     const fileContents = fs.readFileSync(fullPath, 'utf8');
     const { data, content } = matter(fileContents);
