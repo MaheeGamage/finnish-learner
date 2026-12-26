@@ -28,6 +28,11 @@ test('dialogue keeps its lines, and lines without words are dropped', () => {
   assert.deepEqual(splitText('-----\n– Hei!\n\n– Moi!'), ['– Hei!\n– Moi!']);
 });
 
+test('a new section starts a new part, unless the part so far is short', () => {
+  assert.deepEqual(splitText('Yksi kaksi kolme.\n\nNeljä viisi.', 6), ['Yksi kaksi kolme.', 'Neljä viisi.']);
+  assert.deepEqual(splitText('Yksi kaksi.\n\nNeljä viisi.', 6), ['Yksi kaksi.\nNeljä viisi.']);
+});
+
 test('dashes are not counted as words', () => {
   assert.equal(countWords('– Hei, 6 omenaa – kiitos!'), 4);
 });

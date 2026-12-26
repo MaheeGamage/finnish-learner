@@ -10,8 +10,11 @@ export function createSplitPostSource(
 ): PostSource {
   return {
     async list() {
-      const items = await Promise.all((await source.list()).map(({ id }) => source.getById(id)));
-      return items.flatMap((item) => {
+      const items = await Promise.all(
+        // The list has the better title: a news page only calls itself "Selkouutiset", without the date.
+        (await source.list()).map(async ({ id, title }) => ({ title, item: await source.getById(id) })),
+      );
+      return items.flatMap(({ title, item }) => {
         if (!item) return [];
         // Library files repeat their title as the first line; the post header already shows it.
         const body = item.content.trimStart();
@@ -19,7 +22,7 @@ export function createSplitPostSource(
         return parts.map((text, i) => ({
           id: `${item.id}#${i + 1}`,
           kind,
-          author: parts.length > 1 ? `${item.title} (${i + 1}/${parts.length})` : item.title,
+          author: parts.length > 1 ? `${title} (${i + 1}/${parts.length})` : title,
           emoji,
           level,
           text,
