@@ -26,8 +26,15 @@ function urlToId(url: string): string {
   const clean = url.split('?')[0];
   return YLE_ID_PREFIX + encodeURIComponent(clean);
 }
-function idToUrl(id: string): string {
-  return decodeURIComponent(id.slice(YLE_ID_PREFIX.length));
+/** Null unless it is a yle.fi page: the id comes from the URL, and the server fetches whatever it names. */
+function idToUrl(id: string): string | null {
+  try {
+    const url = new URL(decodeURIComponent(id.slice(YLE_ID_PREFIX.length)));
+    const isYle = url.hostname === 'yle.fi' || url.hostname.endsWith('.yle.fi');
+    return url.protocol === 'https:' && isYle ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 export function isYleId(id: string): boolean {
@@ -114,10 +121,12 @@ function extractArticleText(html: string): string {
   // Step 1: scope to <article> to avoid nav/header/footer noise.
   // Slicing from the opening tag is enough — we don't need to find the closing tag.
   const articleIdx = html.search(/<article[\s>]/i);
-  const scope = articleIdx !== -1 ? html.slice(articleIdx) : html;
+  const scope = (articleIdx !== -1 ? html.slice(articleIdx) : html)
+    // Code inside the article is not text.
+    .replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/gi, '');
 
   const lines: string[] = [];
-  const tagRe = /<(h2|p)[^>]*>([\s\S]*?)<\/\1>/gi;
+  const tagRe = /<(h2|p)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi;
   let m: RegExpExecArray | null;
   const seen = new Set<string>();
 
@@ -189,6 +198,7 @@ async function getById(id: string): Promise<ContentItem | null> {
   if (!isYleId(id)) return null;
 
   const url = idToUrl(id);
+  if (!url) return null;
 
   let html: string;
   try {

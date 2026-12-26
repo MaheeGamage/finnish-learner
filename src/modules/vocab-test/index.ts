@@ -7,6 +7,7 @@
 
 export { fetchQuizSession, submitQuizResult } from './client';
 export type { QuizSessionResult } from './client';
+export { default as QuizCardView } from './components/QuizCardView';
 export type {
   Status,
   Grade,
