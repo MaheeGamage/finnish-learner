@@ -6,6 +6,7 @@ A personal Finnish learning app — read Finnish text with interactive word-by-w
 
 ## Features
 
+- **Feed**: short posts at your level (`/feed`), each followed by a quick check. Tap a word for its meaning
 - **Hover translation** — hover over any word to see its translation in a tooltip
 - **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
 - **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)
@@ -71,6 +72,20 @@ Finnish text here...
 ```
 
 The filename (without `.md`) becomes the content ID. No code changes needed — the app auto-discovers all files in the directory.
+
+Feed posts live in `public/content/finnish-feed/`, at most 50 words each. The first option is the right answer; the app shuffles them. Write the question in English for A1 and in Finnish above that. `npm test` checks the files.
+
+```markdown
+---
+author: Liisa
+emoji: "☕"
+level: A1 | A2 | B1
+question: What is the cat doing?
+options: [Sleeping, Eating, Looking outside]
+---
+
+Kissa nukkuu tuolilla.
+```
 
 ---
 

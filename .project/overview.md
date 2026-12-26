@@ -35,6 +35,7 @@ translation and linguistic context as you read.
 ### [003-bite-size-learning](goals/003-bite-size-learning.md) — active
 
 - [[task-023_reusable-reader-and-quiz-parts]] — in-review
+- [[task-024_feed-first-version]] — in-review
 
 ## Output locations
 
