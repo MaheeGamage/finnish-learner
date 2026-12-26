@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import TranslatableWord from './TranslatableWord';
 import SelectionTranslationPopup from './SelectionTranslationPopup';
 import { BACKGROUND_COLORS, TranslationMode } from '../config/readerConfig';
@@ -40,6 +40,9 @@ export default function TranslatableText({
     onWordTranslated,
     className,
 }: TranslatableTextProps) {
+    // Ties the selection popup to this text only: with several texts on a page, a shared selector
+    // would make every one of them translate (and save) the same selection.
+    const scopeId = useId();
     const [activeWordIndex, setActiveWordIndex] = useState<number | null>(null);
     const analyse = useMorphology(sourceLang);
 
@@ -54,7 +57,7 @@ export default function TranslatableText({
 
     return (
         <>
-            <span data-translatable-text className={className}>
+            <span data-translatable-text={scopeId} className={className}>
                 {tokens.map(({ content, isWhitespace, key }) => {
                     const isLastTranslated =
                         !!lastTranslatedRange && key >= lastTranslatedRange.start && key <= lastTranslatedRange.end;
@@ -92,7 +95,7 @@ export default function TranslatableText({
                 targetLang={targetLang}
                 translationMode={translationMode}
                 isInputMode={false}
-                scopeSelector="[data-translatable-text]"
+                scopeSelector={`[data-translatable-text="${scopeId}"]`}
                 onTranslated={(range) => onTranslatedRange?.(range)}
                 onSelectionTranslated={onWordTranslated}
             />
