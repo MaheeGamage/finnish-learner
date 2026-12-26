@@ -14,7 +14,7 @@ const NEWS_REFRESH_SECONDS = 3_600;
 const newsSource: PostSource = {
   list: unstable_cache(
     async () => {
-      const posts = await createSplitPostSource(yleSelkoContentSource, { level: 'B1', emoji: '📰' }).list();
+      const posts = await createSplitPostSource(yleSelkoContentSource, { kind: 'news', level: 'B1', emoji: '📰' }).list();
       // Errors are not cached, so one failed fetch doesn't hide the news for the next hour.
       if (posts.length === 0) throw new Error('No news available');
       return posts;
@@ -27,7 +27,7 @@ const newsSource: PostSource = {
 // Where feed posts come from. Add a source here and the feed picks it up.
 const SOURCES: PostSource[] = [
   filePostSource,
-  createSplitPostSource(localFilesContentSource, { level: 'A2', emoji: '📖' }),
+  createSplitPostSource(localFilesContentSource, { kind: 'story', level: 'A2', emoji: '📖' }),
   newsSource,
 ];
 

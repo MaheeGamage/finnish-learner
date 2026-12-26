@@ -1,16 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import type { Level } from '@/modules/content';
 import type { LookedUpWord } from '../types';
 import Card from './Card';
 
 interface Props {
   score: { right: number; total: number };
   words: LookedUpWord[];
+  level: Level;
+  nextLevel: Level;
   onMore: () => void;
 }
 
-export default function FinishCardView({ score, words, onMore }: Props) {
+export default function FinishCardView({ score, words, level, nextLevel, onMore }: Props) {
   return (
     <Card>
       <h2 className="text-xl font-semibold text-gray-900">Hyvä! That’s a full set.</h2>
@@ -28,6 +31,11 @@ export default function FinishCardView({ score, words, onMore }: Props) {
             ))}
           </ul>
         </div>
+      )}
+      {nextLevel !== level && (
+        <p className="mt-4 text-gray-700">
+          {nextLevel > level ? 'That looked easy' : 'That looked hard'}, so the next set is {nextLevel}.
+        </p>
       )}
       <button
         type="button"

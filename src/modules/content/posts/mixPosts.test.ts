@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mixPosts } from './mixPosts.ts';
 import type { Level, Post } from './types.ts';
 
-const post = (id: string, level: Level): Post => ({ id, level, author: '', emoji: '', text: '' });
+const post = (id: string, level: Level): Post => ({ id, level, kind: 'written', author: '', emoji: '', text: '' });
 
 test('sources take turns within each level, keeping their own order', () => {
   const written = [post('w1', 'A1'), post('w2', 'A1'), post('w3', 'A2'), post('w4', 'A2')];

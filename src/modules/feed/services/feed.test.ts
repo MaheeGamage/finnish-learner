@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCheck, GAP } from './checks.ts';
+import { adaptLevel } from './adaptLevel.ts';
+import { DEFAULT_PREFERENCES, parsePreferences } from '../preferences.ts';
 import { buildCards, pickPosts, repickAfter, shiftLevel } from './batch.ts';
 import { DEFAULT_PROGRESS, parseProgress } from '../storage.ts';
 import type { Level, Post } from '../../content/posts/types.ts';
 import type { QuizCard } from '../../vocab-test/types.ts';
 
 const post = (id: string, level: Level = 'A1', text = 'Liisa lukee kirjaa puistossa.'): Post => ({
-  id, level, text, author: 'Liisa', emoji: '📖',
+  id, level, text, kind: 'written', author: 'Liisa', emoji: '📖',
 });
 const ids = (posts: { id: string }[]) => posts.map((p) => p.id).join(' ');
 const review = (rowNumber: number): QuizCard => ({
@@ -72,16 +74,38 @@ test('changing level replaces what is ahead and keeps what is read', () => {
   assert.equal(ids(next), 'a b d x');
 });
 
-test('cards alternate post and check, with a review after every second post and a finish line', () => {
+test('checks and saved words follow the chosen rhythm, then comes the finish line', () => {
   const check = { prompt: '?', promptLang: 'en' as const, options: ['x'], answer: 'x' };
-  const cards = buildCards(['a', 'b', 'c'].map((id) => post(id)), (p) => (p.id === 'c' ? null : check), [review(7), review(8)]);
-  assert.equal(ids(cards), 'a check:a b check:b review:7 c finish');
+  const cards = (checks: 0 | 1 | 2, savedWords: 0 | 1 | 2) =>
+    ids(buildCards(['a', 'b', 'c'].map((id) => post(id)), (p) => (p.id === 'c' ? null : check), [review(7), review(8)], { checks, savedWords }));
+  assert.equal(cards(1, 2), 'a check:a b check:b review:7 c finish');
+  assert.equal(cards(2, 1), 'a review:7 b check:b review:8 c finish');
+  assert.equal(cards(0, 0), 'a b c finish');
+});
+
+test('the level follows results: up when easy, down when hard, unchanged otherwise', () => {
+  const set = { right: 5, answered: 5, posts: 5, lookups: 2 };
+  assert.equal(adaptLevel('A1', set), 'A2');
+  assert.equal(adaptLevel('A1', { ...set, lookups: 12 }), 'A1', 'all right, but needed many words');
+  assert.equal(adaptLevel('A2', { ...set, right: 3 }), 'A2');
+  assert.equal(adaptLevel('A2', { ...set, right: 2 }), 'A1');
+  assert.equal(adaptLevel('A2', { ...set, right: 0, answered: 2 }), 'A2', 'too few answers to judge');
+  assert.equal(adaptLevel('B1', set), 'B1');
+  assert.equal(adaptLevel('A1', { ...set, right: 0 }), 'A1');
+});
+
+test('stored preferences are checked field by field', () => {
+  assert.equal(parsePreferences('x'), null);
+  assert.deepEqual(parsePreferences({}), DEFAULT_PREFERENCES);
+  assert.deepEqual(parsePreferences({ layout: 'steps', setSize: 400, checks: 0, kinds: ['news', 'spam'] }), {
+    ...DEFAULT_PREFERENCES, layout: 'steps', checks: 0, kinds: ['news'],
+  });
+  assert.deepEqual(parsePreferences({ kinds: [] })?.kinds, DEFAULT_PREFERENCES.kinds, 'never no posts at all');
 });
 
 test('stored progress survives bad data field by field', () => {
   assert.deepEqual(parseProgress(null), DEFAULT_PROGRESS);
   assert.deepEqual(parseProgress('{oops'), DEFAULT_PROGRESS);
-  assert.deepEqual(parseProgress('{"level":"A2","layout":"cube","done":["a",3]}'), {
-    level: 'A2', layout: 'scroll', done: ['a'],
-  });
+  assert.deepEqual(parseProgress('{"level":"A2","done":["a",3]}'), { level: 'A2', done: ['a'] });
+  assert.deepEqual(parseProgress('{"level":"C9","done":["a"]}'), { level: 'A1', done: ['a'] });
 });

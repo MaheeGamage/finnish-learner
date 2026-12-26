@@ -26,7 +26,3 @@ export interface LookedUpWord {
   word: string;
   meaning: string;
 }
-
-/** How cards are laid out: one long scroll, or one card at a time. */
-export const LAYOUTS = ['scroll', 'steps'] as const;
-export type Layout = (typeof LAYOUTS)[number];

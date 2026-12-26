@@ -1,12 +1,12 @@
 import type { ContentSource } from '../ports/ContentSource';
 import type { PostSource } from '../ports/PostSource';
-import type { Level } from '../posts/types';
+import type { Level, PostKind } from '../posts/types';
 import { splitText } from '../posts/splitText';
 
 /** Turns any source of long texts into posts by cutting each text into short parts, in order. */
 export function createSplitPostSource(
   source: ContentSource,
-  { level, emoji }: { level: Level; emoji: string },
+  { kind, level, emoji }: { kind: PostKind; level: Level; emoji: string },
 ): PostSource {
   return {
     async list() {
@@ -18,6 +18,7 @@ export function createSplitPostSource(
         const parts = splitText(body.startsWith(item.title) ? body.slice(item.title.length) : body);
         return parts.map((text, i) => ({
           id: `${item.id}#${i + 1}`,
+          kind,
           author: parts.length > 1 ? `${item.title} (${i + 1}/${parts.length})` : item.title,
           emoji,
           level,

@@ -1,17 +1,15 @@
 import { LEVELS, type Level } from '../content/posts/types.ts';
-import { LAYOUTS, type Layout } from './types.ts';
 
 const STORAGE_KEY = 'finnish_feed_progress';
 
-/** What the feed remembers on this device. */
+/** Where the reader is, kept on this device. What they chose is in `preferences.ts`. */
 export interface FeedProgress {
   level: Level;
-  layout: Layout;
   /** Ids of posts already read. */
   done: string[];
 }
 
-export const DEFAULT_PROGRESS: FeedProgress = { level: 'A1', layout: 'scroll', done: [] };
+export const DEFAULT_PROGRESS: FeedProgress = { level: 'A1', done: [] };
 
 /** Stored text → progress. Each bad or missing field falls back to its own default. */
 export function parseProgress(raw: string | null): FeedProgress {
@@ -23,7 +21,6 @@ export function parseProgress(raw: string | null): FeedProgress {
   }
   return {
     level: LEVELS.find((level) => level === data?.level) ?? DEFAULT_PROGRESS.level,
-    layout: LAYOUTS.find((layout) => layout === data?.layout) ?? DEFAULT_PROGRESS.layout,
     done: Array.isArray(data?.done) ? data.done.filter((id): id is string => typeof id === 'string') : [],
   };
 }

@@ -6,7 +6,7 @@ A personal Finnish learning app — read Finnish text with interactive word-by-w
 
 ## Features
 
-- **Feed**: short posts at your level (`/feed`), each followed by a quick check. Tap a word for its meaning
+- **Feed**: short posts at your level (`/feed`), each followed by a quick check. Tap a word for its meaning. The level follows your results, and Settings lets you adjust the rest
 - **Hover translation** — hover over any word to see its translation in a tooltip
 - **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
 - **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)

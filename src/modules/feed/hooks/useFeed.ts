@@ -5,21 +5,30 @@ import type { Level, Post } from '@/modules/content';
 import { fetchQuizSession, submitQuizResult, type Grade, type QuizCard } from '@/modules/vocab-test';
 import { notify } from '@/modules/notifications';
 import { buildCheck } from '../services/checks';
-import { BATCH_SIZE, REVIEWS_PER_BATCH, buildCards, pickPosts, repickAfter, shiftLevel } from '../services/batch';
+import { setUserOverride, useClientConfig } from '@/config/config.client';
+import { adaptLevel } from '../services/adaptLevel';
+import { buildCards, countAt, pickPosts, repickAfter, shiftLevel } from '../services/batch';
 import { loadProgress, saveProgress, type FeedProgress } from '../storage';
-import type { Layout, LookedUpWord } from '../types';
+import type { Layout } from '../preferences';
+import type { LookedUpWord } from '../types';
 
 /**
  * All feed state and actions, with no opinion on how it looks. A new design is a new component on
  * top of this hook.
  */
-export function useFeed(posts: Post[]) {
+export function useFeed(allPosts: Post[]) {
+  const preferences = useClientConfig((c) => c.FEED_PREFERENCES);
+  const { setSize, checks, savedWords, kinds } = preferences;
+  const posts = useMemo(() => allPosts.filter((post) => kinds.includes(post.kind)), [allPosts, kinds]);
+
   const [progress, setProgress] = useState<FeedProgress>(loadProgress);
-  const [batch, setBatch] = useState(() => pickPosts(posts, progress.level, new Set(progress.done), BATCH_SIZE));
+  const [batch, setBatch] = useState(() => pickPosts(posts, progress.level, new Set(progress.done), setSize));
   const [batchNumber, setBatchNumber] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [reviews, setReviews] = useState<QuizCard[]>([]);
   const [grades, setGrades] = useState<Record<string, Grade>>({});
+  // Set when the reader picks a level during the set: their choice then beats the automatic one.
+  const [levelPicked, setLevelPicked] = useState(false);
   const [lookedUp, setLookedUp] = useState<LookedUpWord[]>([]);
 
   useEffect(() => saveProgress(progress), [progress]);
@@ -34,9 +43,9 @@ export function useFeed(posts: Post[]) {
   }, []);
 
   const cards = useMemo(() => {
-    const from = batchNumber * REVIEWS_PER_BATCH;
-    return buildCards(batch, (post) => buildCheck(post, posts), reviews.slice(from, from + REVIEWS_PER_BATCH));
-  }, [batch, batchNumber, posts, reviews]);
+    const from = batchNumber * countAt(savedWords, setSize);
+    return buildCards(batch, (post) => buildCheck(post, allPosts), reviews.slice(from), { checks, savedWords });
+  }, [batch, batchNumber, allPosts, reviews, checks, savedWords, setSize]);
 
   const answer = (cardId: string, postId: string, option: string) => {
     setAnswers((prev) => (cardId in prev ? prev : { ...prev, [cardId]: option }));
@@ -48,6 +57,7 @@ export function useFeed(posts: Post[]) {
     const done = afterId ? [...new Set([...progress.done, afterId])] : progress.done;
     setBatch(repickAfter(batch, afterId ?? '', posts, level, new Set(done)));
     setProgress({ ...progress, level, done });
+    setLevelPicked(true);
   };
 
   const ratePost = (post: Post, by: -1 | 1) => {
@@ -61,12 +71,13 @@ export function useFeed(posts: Post[]) {
     if (!ok) notify({ variant: 'error', message: `Couldn't save your answer for “${item.finnish}”` });
   };
 
-  const startBatch = (done: string[]) => {
-    setProgress({ ...progress, done });
-    setBatch(pickPosts(posts, progress.level, new Set(done), BATCH_SIZE));
+  const startBatch = (level: Level, done: string[]) => {
+    setProgress({ level, done });
+    setBatch(pickPosts(posts, level, new Set(done), setSize));
     setBatchNumber((n) => n + 1);
     setAnswers({});
     setLookedUp([]);
+    setLevelPicked(false);
   };
 
   const addLookedUp = useCallback((word: string, meaning: string) => {
@@ -74,28 +85,33 @@ export function useFeed(posts: Post[]) {
   }, []);
 
   const answered = cards.filter((card) => card.kind === 'check').filter((card) => card.id in answers);
+  const right = answered.filter((card) => answers[card.id] === card.check.answer).length;
+  const nextLevel =
+    preferences.autoLevel && !levelPicked
+      ? adaptLevel(progress.level, { right, answered: answered.length, posts: batch.length, lookups: lookedUp.length })
+      : progress.level;
+
   return {
     cards,
     level: progress.level,
-    layout: progress.layout,
+    /** Where the next set will be, judged from this one so far. */
+    nextLevel,
+    layout: preferences.layout,
     answers,
     grades,
     lookedUp,
     /** Identifies the batch, so a layout can start over when it changes. */
     batchNumber,
     isEmpty: batch.length === 0,
-    score: {
-      right: answered.filter((card) => answers[card.id] === card.check.answer).length,
-      total: answered.length,
-    },
+    score: { right, total: answered.length },
     answer,
     changeLevel,
     ratePost,
     gradeReview,
     addLookedUp,
-    setLayout: (layout: Layout) => setProgress((prev) => ({ ...prev, layout })),
-    nextBatch: () => startBatch([...new Set([...progress.done, ...batch.map((post) => post.id)])]),
-    startOver: () => startBatch([]),
+    setLayout: (layout: Layout) => setUserOverride({ FEED_PREFERENCES: { ...preferences, layout } }),
+    nextBatch: () => startBatch(nextLevel, [...new Set([...progress.done, ...batch.map((post) => post.id)])]),
+    startOver: () => startBatch(progress.level, []),
   };
 }
 

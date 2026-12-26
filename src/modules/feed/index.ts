@@ -5,3 +5,4 @@
  */
 
 export { default as Feed } from './components/Feed';
+export { default as FeedSettingsPanel } from './components/FeedSettingsPanel';

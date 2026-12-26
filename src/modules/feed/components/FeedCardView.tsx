@@ -49,6 +49,14 @@ export default function FeedCardView({ card, feed, lookup, onWordTap }: Props) {
         />
       );
     case 'finish':
-      return <FinishCardView score={feed.score} words={feed.lookedUp} onMore={feed.nextBatch} />;
+      return (
+        <FinishCardView
+          score={feed.score}
+          words={feed.lookedUp}
+          level={feed.level}
+          nextLevel={feed.nextLevel}
+          onMore={feed.nextBatch}
+        />
+      );
   }
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { FeedCard, Layout } from '../types';
+import type { Layout } from '../preferences';
+import type { FeedCard } from '../types';
 
 export interface LayoutProps {
   cards: FeedCard[];
@@ -61,7 +62,7 @@ function StepsLayout({ cards, renderCard }: LayoutProps) {
   );
 }
 
-// To try another design: add its name to LAYOUTS in types.ts and its component here.
+// To try another design: add its name to LAYOUTS in preferences.ts and its component here.
 export const LAYOUT_VIEWS: Record<Layout, { label: string; View: React.ComponentType<LayoutProps> }> = {
   scroll: { label: 'Scroll', View: ScrollLayout },
   steps: { label: 'One at a time', View: StepsLayout },

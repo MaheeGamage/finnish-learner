@@ -1,12 +1,14 @@
 import { LEVELS, type Level, type Post } from '../../content/posts/types.ts';
 import type { QuizCard } from '../../vocab-test/types.ts';
+import type { FeedPreferences, Frequency } from '../preferences.ts';
 import type { Check, FeedCard } from '../types.ts';
 
-/** Posts per batch. Small on purpose: a batch should feel finishable in a few minutes. */
-export const BATCH_SIZE = 5;
-/** One saved word to review after every this many posts. */
-export const POSTS_PER_REVIEW = 2;
-export const REVIEWS_PER_BATCH = Math.floor(BATCH_SIZE / POSTS_PER_REVIEW);
+/** How often checks and saved words come up. */
+export type Rhythm = Pick<FeedPreferences, 'checks' | 'savedWords'>;
+
+/** How many of the first `posts` posts are followed by something at this frequency. */
+export const countAt = (every: Frequency, posts: number): number => (every ? Math.floor(posts / every) : 0);
+const isTurn = (every: Frequency, posts: number): boolean => every !== 0 && posts % every === 0;
 
 /** One level easier (-1) or harder (+1); null when there is no such level. */
 export const shiftLevel = (level: Level, by: -1 | 1): Level | null => LEVELS[LEVELS.indexOf(level) + by] ?? null;
@@ -39,19 +41,21 @@ export function repickAfter(
   return [...kept, ...pickPosts(posts, level, skip, batch.length - kept.length)];
 }
 
-/** Lays a batch out as cards: each post, its check, a word review now and then, and a finish line. */
+/** Lays a batch out as cards: posts, with checks and saved words in the chosen rhythm, and a finish line. */
 export function buildCards(
   batch: Post[],
   checkFor: (post: Post) => Check | null,
   reviews: QuizCard[],
+  rhythm: Rhythm,
 ): FeedCard[] {
   const cards: FeedCard[] = [];
   batch.forEach((post, i) => {
+    const posts = i + 1;
     cards.push({ kind: 'post', id: post.id, post });
-    const check = checkFor(post);
+    const check = isTurn(rhythm.checks, posts) ? checkFor(post) : null;
     if (check) cards.push({ kind: 'check', id: `check:${post.id}`, post, check });
 
-    const quizCard = (i + 1) % POSTS_PER_REVIEW === 0 ? reviews[(i + 1) / POSTS_PER_REVIEW - 1] : undefined;
+    const quizCard = isTurn(rhythm.savedWords, posts) ? reviews[countAt(rhythm.savedWords, posts) - 1] : undefined;
     if (quizCard) cards.push({ kind: 'review', id: `review:${quizCard.item.rowNumber}`, quizCard });
   });
   cards.push({ kind: 'finish', id: 'finish' });

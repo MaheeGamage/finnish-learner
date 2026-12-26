@@ -15,7 +15,7 @@ export function parsePost(id: string, raw: string): Post {
   if (!isLevel(data.level)) return fail(`level must be one of ${LEVELS.join(', ')}`);
   if (!data.author || !data.emoji) fail('author and emoji are required');
 
-  const post: Post = { id, author: String(data.author), emoji: String(data.emoji), level: data.level, text };
+  const post: Post = { id, kind: 'written', author: String(data.author), emoji: String(data.emoji), level: data.level, text };
   if (data.question === undefined) return post;
 
   if (!Array.isArray(data.options) || data.options.length < 2) return fail('a question needs at least two options');
