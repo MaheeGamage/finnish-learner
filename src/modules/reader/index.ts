@@ -8,6 +8,9 @@ export { default as TranslatableWord } from './components/TranslatableWord';
 export { default as TranslatableText } from './components/TranslatableText';
 export { default as ContentSelector } from './components/ContentSelector';
 export { default as SelectionTranslationPopup } from './components/SelectionTranslationPopup';
+export { default as TappableText } from './components/TappableText';
+export { useWordLookup } from './hooks/useWordLookup';
+export type { WordLookup } from './hooks/useWordLookup';
 
 export {
     TRANSLATION_DELAY_MS,

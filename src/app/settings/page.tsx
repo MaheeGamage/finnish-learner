@@ -1,3 +1,4 @@
+import { FeedSettingsPanel } from '@/modules/feed';
 import { TranslationSettingsPanel } from '@/modules/translation';
 import SettingsPanel from '@/modules/vocab-test/components/SettingsPanel';
 
@@ -15,6 +16,17 @@ export default function SettingsPage() {
             </p>
           </div>
           <TranslationSettingsPanel />
+        </section>
+
+        {/* Above the quiz section, whose fixed save bar would cover it. */}
+        <section id="feed" className="scroll-mt-20 space-y-4">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-800">Feed</h2>
+            <p className="text-sm text-gray-500">
+              Make the feed fit you. Changes apply the next time you open it. Saved on this device.
+            </p>
+          </div>
+          <FeedSettingsPanel />
         </section>
 
         <section className="space-y-4">

@@ -5,6 +5,7 @@
  */
 
 export { fetchRichTranslation } from './services/richTranslationService';
+export { translate as translateText } from './services/translator';
 export { default as TranslationSettingsPanel } from './components/TranslationSettingsPanel';
 export {
   DEFAULT_SOURCE_ORDER,
