@@ -32,6 +32,10 @@ translation and linguistic context as you read.
 - [[task-019_centralized-app-config]] — in-review
 - [[task-022_context-aware-base-forms]] — to-do (parked)
 
+### [003-bite-size-learning](goals/003-bite-size-learning.md) — active
+
+- [[task-023_reusable-reader-and-quiz-parts]] — in-review
+
 ## Output locations
 
 <!-- Authored (not derived): a high-level map of where each KIND of output is
