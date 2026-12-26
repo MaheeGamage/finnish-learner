@@ -25,6 +25,7 @@ Read and Test behave exactly as before, and other modules can use the parts.
 - 2026-12-26: Fixed on the way [ai].
   - `/api/content?id=` could read `.md` files outside the content folder, and could make the server
     fetch any address, not only yle.fi.
+  - Yle news in Read ended with hundreds of words of page styling code.
   - With several texts on a page, one selection was translated and saved once per text.
   - Four config tests failed because `server-only` was not installed.
 - 2026-12-26: Verified [ai] by recording the page markup and API calls of Read, Test and Settings
