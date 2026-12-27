@@ -5,6 +5,8 @@ import { SELECTION_CONFIG, TRANSLATION_CONFIG } from '../config/selectionConfig'
 import { TRANSLATION_MODES, TranslationMode } from '../config/readerConfig';
 import { fetchRichTranslation, RichTranslation } from '@/modules/translation';
 import { saveVocab } from '@/modules/vocab-store';
+import { cleanToken } from '../textUtils';
+import { saveWord } from '../saveWord';
 
 interface SelectionTranslationPopupProps {
   sourceLang: 'en' | 'fi';
@@ -15,6 +17,8 @@ interface SelectionTranslationPopupProps {
   scopeSelector?: string;
   onTranslated: (range: { start: number; end: number }) => void;
   onSelectionTranslated?: (word: string, translation: string, type: 'selection') => void;
+  /** The sentence a token is in, saved as the example for a single selected word. */
+  getSentence?: (tokenIndex: number) => string;
 }
 
 export default function SelectionTranslationPopup({
@@ -25,6 +29,7 @@ export default function SelectionTranslationPopup({
   scopeSelector = '[data-translatable-text]',
   onTranslated,
   onSelectionTranslated,
+  getSentence,
 }: SelectionTranslationPopupProps) {
   const [selectedText, setSelectedText] = useState('');
   const [richTranslation, setRichTranslation] = useState<RichTranslation | null>(null);
@@ -143,8 +148,12 @@ export default function SelectionTranslationPopup({
             // Save to vocabulary (fire-and-forget — does not block reading)
             const vocabTranslation = result.fallbackTranslation ||
               result.definitions.map(d => d.text).join(', ') || '';
-            if (vocabTranslation && vocabTranslation !== 'Translation error') {
-              saveVocab(selectedText, vocabTranslation, sourceLang, targetLang);
+            const word = cleanToken(selectedText);
+            if (vocabTranslation && word && !/\s/.test(word)) {
+              // A single word is saved as its base form, like a hovered one.
+              void saveWord({ ...result, word }, sourceLang, targetLang, tokenRange ? getSentence?.(tokenRange.start) : undefined);
+            } else if (vocabTranslation && vocabTranslation !== 'Translation error') {
+              void saveVocab(selectedText, vocabTranslation, sourceLang, targetLang);
             }
           } catch (error) {
             console.error('Error translating selection:', error);
@@ -170,7 +179,7 @@ export default function SelectionTranslationPopup({
         clearTimeout(debounceTimer);
       }
     };
-  }, [sourceLang, targetLang, translationMode, isInputMode, scopeSelector, onTranslated, onSelectionTranslated]);
+  }, [sourceLang, targetLang, translationMode, isInputMode, scopeSelector, onTranslated, onSelectionTranslated, getSentence]);
 
   if (!showSubtitlePopup) return null;
 

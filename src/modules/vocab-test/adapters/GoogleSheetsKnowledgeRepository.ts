@@ -1,18 +1,8 @@
 import { getSheetsClient } from '@/lib/googleSheetsClient';
 import { getOrProvisionHeaders } from '@/modules/vocab-store/adapters/GoogleSheetsVocabRepository';
+import { columnLetter } from '@/modules/vocab-store/adapters/sheetRows';
 import type { KnowledgeRepository } from '../ports/KnowledgeRepository';
 import type { KnowledgeItem, ReviewState } from '../types';
-
-// 0-based column index → A1 column letters (0→A, 25→Z, 26→AA).
-function columnLetter(index: number): string {
-  let n = index;
-  let letters = '';
-  do {
-    letters = String.fromCharCode((n % 26) + 65) + letters;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return letters;
-}
 
 function parseInterval(raw: string): number | null {
   const n = Number(raw);

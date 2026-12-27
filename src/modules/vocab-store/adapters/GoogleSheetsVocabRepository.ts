@@ -2,6 +2,7 @@ import { getSheetsClient } from '@/lib/googleSheetsClient';
 import type { sheets_v4 } from 'googleapis';
 import type { VocabRepository } from '../ports/VocabRepository';
 import type { VocabLookup } from '../vocabStorage';
+import { addVocabRow, hasWord } from './sheetRows';
 
 const REQUIRED_HEADERS = ['Finnish', 'Translation'] as const;
 // App-owned columns the app may create/write. Per decision 004 `Status` is NOT app-owned —
@@ -89,24 +90,6 @@ export async function validateVocabSheet(spreadsheetId: string): Promise<SheetVa
   }
 }
 
-// Words are matched case-insensitively and trimmed so the same word isn't saved twice.
-function normalizeWord(word: string): string {
-  return word.trim().toLowerCase();
-}
-
-function buildRow(headers: HeaderMap, values: Record<string, string>): string[] {
-  const ownedIndices = ['Finnish', 'Translation']
-    .map((h) => headers[h] ?? -1)
-    .filter((i) => i >= 0);
-  const maxCol = Math.max(...ownedIndices);
-  const row = new Array<string>(maxCol + 1).fill('');
-  for (const [header, value] of Object.entries(values)) {
-    const idx = headers[header];
-    if (idx !== undefined) row[idx] = value;
-  }
-  return row;
-}
-
 /**
  * Builds a VocabRepository bound to one user-supplied spreadsheet. The sheet ID is
  * provided per request (from the client), not from the environment, so each user can
@@ -114,7 +97,7 @@ function buildRow(headers: HeaderMap, values: Record<string, string>): string[] 
  */
 export function createGoogleSheetsVocabRepository(spreadsheetId: string): VocabRepository {
   return {
-  async record(word, translation) {
+  async record(word, translation, _sourceLang, _targetLang, example) {
     try {
       const sheets = await getSheetsClient();
       const { sheetName, headers } = await getOrProvisionHeaders(sheets, spreadsheetId);
@@ -125,29 +108,21 @@ export function createGoogleSheetsVocabRepository(spreadsheetId: string): VocabR
         spreadsheetId,
         range: `'${sheetName}'!A2:Z`,
       });
-      const finnishCol = headers['Finnish'];
-      const alreadySaved = (existing.data.values ?? []).some(
-        (r) => normalizeWord(String(r[finnishCol] ?? '')) === normalizeWord(word),
-      );
-      if (alreadySaved) return true;
+      const rows = existing.data.values ?? [];
+      if (hasWord(rows, headers['Finnish'], word)) return 'exists';
 
-      // Only Finnish/Translation — Status (a user formula) and scheduling state are not
-      // written on save; a new word reads as "New" because it has no Last Tested yet.
-      const row = buildRow(headers, {
+      // Status (a user formula) and scheduling state are not written on save; a new word reads as
+      // "New" because it has no Last Tested yet. `Example` is the user's own optional column: only
+      // filled on new rows, never created (decision 005).
+      await addVocabRow(sheets, spreadsheetId, sheetName, headers, rows, {
         Finnish: word,
         Translation: translation,
+        ...(example && { Example: example }),
       });
-      await sheets.spreadsheets.values.append({
-        spreadsheetId,
-        range: `'${sheetName}'!A:A`,
-        valueInputOption: 'RAW',
-        insertDataOption: 'INSERT_ROWS',
-        requestBody: { values: [row] },
-      });
-      return true;
+      return 'saved';
     } catch (error) {
       console.error('[GoogleSheetsVocabRepository] record error:', error);
-      return false;
+      return 'failed';
     }
   },
 

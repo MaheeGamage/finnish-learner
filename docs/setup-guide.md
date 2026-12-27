@@ -102,6 +102,8 @@ side: `getClientConfig().VOCAB_SAVING_ENABLED` in
 3. The app adds the **`Last Tested`** and **`Review Interval`** headers itself if missing — you
    don't need to. See decisions [003](../.project/decisions/003-vocab-sheet-design.md) /
    [004](../.project/decisions/004-srs-interval-schema.md).
+   Optional: add an **`Example`** header. The app fills it with the sentence each new word was met
+   in ([005](../.project/decisions/005-reader-saves-base-forms.md)).
 4. After signing in, click the **sheet-status pill** in the top bar (shows **"No sheet"**)
    to open the **Connect** modal, paste the Sheet's URL or ID, and click **Connect sheet**.
    The app validates it (reachable + has the `Finnish`/`Translation` headers) before storing
@@ -183,5 +185,6 @@ permanent fix is tracked in
 | `redirect_uri_mismatch` at sign-in | `AUTH_URL` ≠ the registered redirect URI (port/scheme/host). |
 | `access_denied` / can't sign in | Your account isn't added as a **test user** (step 3). |
 | Sign-in works but saves fail | Google Sheets API not enabled (step 2), or token expired (~1h). |
-| Saves silently do nothing | `NEXT_PUBLIC_VOCAB_SAVING_ENABLED` set to off. |
+| Tooltip says "saving is switched off" | `NEXT_PUBLIC_VOCAB_SAVING_ENABLED` was off when the app was built. Change it, then rebuild or redeploy. |
+| Tooltip says "no sheet connected" | The sheet is remembered per browser: connect it on this device too (step 7). |
 | `Not authenticated` from `/api/...` | No active session — sign in first. |
