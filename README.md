@@ -43,6 +43,8 @@ npm run build
 npm start
 ```
 
+Other users get the `stable` branch, not `main`. See [docs/releasing.md](docs/releasing.md).
+
 ---
 
 ## How to Use

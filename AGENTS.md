@@ -5,6 +5,8 @@
 
 This project follows project management template resides in .project. Check .project/README.md first.
 
+**Someone else uses the `stable` branch.** Work on `main`; never push or merge to `stable` unless Mahee asks for a release. See [docs/releasing.md](docs/releasing.md).
+
 ---
 
 ## Table of Contents
