@@ -8,7 +8,7 @@ goal: "[[002-build-v2-mvp]]"
 - **Problem:** words from reading never reached the sheet, and would have been saved as `menimme`, not `mennä`.
 - **Cause:** saving was switched off in the live build (`NEXT_PUBLIC_VOCAB_SAVING_ENABLED=false`), and nothing on screen said so.
 - [x] Looking a word up no longer saves it
-- [x] Overview lists the words by base form, each with an **Add** button
+- [x] Overview's table shows every word with its base form and an **Add** button
 - [x] Add saves the base form, its own meaning, and the sentence in `Example` if the sheet has that column
 - [x] Show which words are already in the sheet, and why an Add failed
 - [x] Add words right below the last one, also in a Google Sheets "Table"
@@ -17,7 +17,7 @@ goal: "[[002-build-v2-mvp]]"
 - [ ] Human adds a word from Overview on the phone and it appears in the sheet
 
 ## Outputs
-- [WordList.tsx](../../src/modules/session-history/components/WordList.tsx) — the list with Add buttons
+- [WordTable.tsx](../../src/modules/session-history/components/WordTable.tsx) — the table with Add buttons
 - [sheetRows.ts](../../src/modules/vocab-store/adapters/sheetRows.ts) — finds the row and writes it
 - [[006-add-words-from-overview]] — decision, waiting for sign-off
 
@@ -30,6 +30,8 @@ goal: "[[002-build-v2-mvp]]"
 - 2026-12-29: Tried the preview; accidental touches were saved too. Asked for saving with consent,
   from Overview. [human]
 - 2026-12-29: Rebuilt that way [ai]. Choices, all easy to change:
-  - The list replaces Overview's "Most Translated Words" table, which showed only ten.
   - Words without a known base form, and phrases, are shown and saved as they were met.
   - Hovering example sentences in the quiz doesn't save either.
+- 2026-12-29: The first version replaced the "Most Translated Words" table with a list. Mahee wanted the
+  table back, with the word as met first and the base form in its own column. [human]
+- 2026-12-29: Done [ai]. It now shows all words instead of ten. Adding one form marks the others too.

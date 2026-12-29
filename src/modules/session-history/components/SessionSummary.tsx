@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { TranslationEvent } from '../types';
 import { aggregateTranslations } from '../sessionExport';
-import WordList from './WordList';
+import WordTable from './WordTable';
 
 interface SessionSummaryProps {
   translations: TranslationEvent[];
@@ -106,7 +106,7 @@ export default function SessionSummary({
         />
       </div>
 
-      <WordList events={translations} sourceLang={sourceLang} targetLang={targetLang} />
+      <WordTable words={aggregated} sourceLang={sourceLang} targetLang={targetLang} />
 
       {/* Export button + View JSON link */}
       <div className="flex items-center justify-end gap-3 pt-1">
