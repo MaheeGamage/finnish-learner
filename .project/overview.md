@@ -31,6 +31,7 @@ translation and linguistic context as you read.
 
 - [[task-019_centralized-app-config]] — in-review
 - [[task-022_context-aware-base-forms]] — to-do (parked)
+- [[task-025_save-base-forms-while-reading]] — in-review
 
 ### [003-bite-size-learning](goals/003-bite-size-learning.md) — active
 

@@ -9,6 +9,8 @@ export { default as TranslatableText } from './components/TranslatableText';
 export { default as ContentSelector } from './components/ContentSelector';
 export { default as SelectionTranslationPopup } from './components/SelectionTranslationPopup';
 
+export { lookupWord, meaningOf } from './lookupWord';
+
 export {
     TRANSLATION_DELAY_MS,
     TEXT_COLORS,
