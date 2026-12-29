@@ -16,6 +16,7 @@ import {
   getLastTranslatedRange,
   clearReadingScrollY,
   clearLastTranslatedRange,
+  takeLinkedText,
   type LastTranslatedRange,
 } from '@/modules/reader';
 import {
@@ -44,9 +45,36 @@ export default function Home() {
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [learningView, setLearningView] = useState<'reading' | 'overview'>('reading');
 
-  // Load saved text and view state when component mounts
+  const startReading = useCallback((newText: string) => {
+    const now = Date.now();
+    setText(newText);
+    setShowInput(false);
+    setShowContentSelector(false);
+    saveInputText(newText);  // Save text as is
+    saveViewState(false);
+    setLastTranslatedRange(null);
+    setSavedScrollY(null);
+    setHasRestoredScroll(false);
+    setSessionTranslations([]);
+    setSessionStart(now);
+    setLearningView('reading');
+    clearReadingScrollY();
+    clearLastTranslatedRange();
+    clearSessionTranslations();
+    saveSessionStart(now);
+  }, []);
+
+  // Load the linked or saved text and view state when component mounts
   useEffect(() => {
     const savedText = getStoredInputText();
+    const linkedText = takeLinkedText();
+    if (linkedText && linkedText !== savedText) {
+      startReading(linkedText);
+      return;
+    }
+
+    // Opening the link of the current text again continues where the reader left off
+    if (linkedText) saveViewState(false);
     const savedViewState = getStoredViewState();
     const storedScrollY = getReadingScrollY();
     const storedLastTranslatedRange = getLastTranslatedRange();
@@ -76,7 +104,25 @@ export default function Home() {
     if (storedSessionStart !== null) {
       setSessionStart(storedSessionStart);
     }
-  }, []);
+  }, [startReading]);
+
+  // A `#text=` link opened in a tab that already shows the reader doesn't reload the page
+  useEffect(() => {
+    const handleHashChange = () => {
+      const linkedText = takeLinkedText();
+      if (!linkedText) return;
+      if (linkedText === getStoredInputText()) {
+        setText(linkedText);
+        setShowInput(false);
+        saveViewState(false);
+        return;
+      }
+      startReading(linkedText);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [startReading]);
 
   useEffect(() => {
     if (showInput) return;
@@ -134,22 +180,7 @@ export default function Home() {
   };
 
   const handleSubmit = () => {
-    if (text) {  // Don't trim() — preserve whitespace exactly as entered
-      const now = Date.now();
-      setShowInput(false);
-      saveInputText(text);  // Save text as is
-      saveViewState(false);
-      setLastTranslatedRange(null);
-      setSavedScrollY(null);
-      setHasRestoredScroll(false);
-      setSessionTranslations([]);
-      setSessionStart(now);
-      setLearningView('reading');
-      clearReadingScrollY();
-      clearLastTranslatedRange();
-      clearSessionTranslations();
-      saveSessionStart(now);
-    }
+    if (text) startReading(text);  // Don't trim() — preserve whitespace exactly as entered
   };
 
   const handleClear = () => {
@@ -346,7 +377,9 @@ export default function Home() {
                       border-2 border-gray-100 leading-relaxed
                       text-base sm:text-lg min-h-[150px] sm:min-h-[200px] whitespace-pre-wrap"
                   >
+                    {/* Keyed by text: words keep their looked-up translation, so new text needs new words */}
                     <TranslatableText
+                      key={text}
                       text={text}
                       sourceLang={sourceLang}
                       targetLang={targetLang}

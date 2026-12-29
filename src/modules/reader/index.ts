@@ -30,3 +30,5 @@ export {
     clearLastTranslatedRange,
 } from './storage';
 export type { LastTranslatedRange } from './storage';
+
+export { takeLinkedText } from './linkedText';

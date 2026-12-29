@@ -149,6 +149,11 @@ Text is split with `/(\s+)/g` — whitespace tokens are rendered as plain `<span
 - The reading view restores scroll position using `finnish_learning_scroll_y` (saved when an actual translation occurs).
 - The last translated word/phrase is highlighted with a distinct background color using the stored token range.
 
+### 4.8 Opening Text from a Link
+
+- `/#text=<encoded text>` (or `/?text=`, short texts only) opens the text directly in learning mode. Parsed in `src/modules/reader/linkedText.ts`.
+- It replaces the saved text and session, then is removed from the address bar. Opening the link of the text already being read keeps the session.
+
 ---
 
 ## 5. File Map

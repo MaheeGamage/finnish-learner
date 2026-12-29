@@ -10,6 +10,7 @@ A personal Finnish learning app — read Finnish text with interactive word-by-w
 - **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
 - **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)
 - **Paste your own text** — or type anything directly into the input area
+- **Open text from a link** — `/#text=...` opens the reader with that text, no pasting
 - **Four translation modes** — Hover & Selection / Hover Only / Selection Only / Off
 - **Session persistence** — the app restores your text and mode on refresh
 
@@ -54,6 +55,24 @@ Other users get the `stable` branch, not `main`. See [docs/releasing.md](docs/re
 3. Hover over individual words or select a phrase to see translations
 4. Use the **translation mode selector** to control how translations are triggered
 5. Click **"Clear Text"** to return to input mode
+
+---
+
+## Opening Text from a Link
+
+Put the text in the address and the app opens it straight in the reader:
+
+```
+https://<your-app>/#text=Hyv%C3%A4%C3%A4%20p%C3%A4iv%C3%A4%C3%A4!%0A%0AMin%C3%A4%20olen%20Mikko.
+```
+
+- URL-encode the text (`encodeURIComponent` in JavaScript). `%0A` is a line break. For a short text you can also type it into the address bar unencoded.
+- `/?text=...` works too, but only for short texts: it is sent to the server, which limits its length and may log it.
+- The linked text replaces the one you were reading. The address is then cleaned, so a refresh keeps your place.
+
+To get such links from an AI, ask it:
+
+> Write a short Finnish story. Then give me a link: `https://<your-app>/#text=` followed by the story, URL-encoded with `encodeURIComponent`.
 
 ---
 
