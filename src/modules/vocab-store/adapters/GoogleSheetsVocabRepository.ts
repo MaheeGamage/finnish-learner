@@ -113,7 +113,7 @@ export function createGoogleSheetsVocabRepository(spreadsheetId: string): VocabR
 
       // Status (a user formula) and scheduling state are not written on save; a new word reads as
       // "New" because it has no Last Tested yet. `Example` is the user's own optional column: only
-      // filled on new rows, never created (decision 005).
+      // filled on new rows, never created (decision 006).
       await addVocabRow(sheets, spreadsheetId, sheetName, headers, rows, {
         Finnish: word,
         Translation: translation,

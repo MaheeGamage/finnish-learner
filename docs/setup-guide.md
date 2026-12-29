@@ -103,7 +103,7 @@ side: `getClientConfig().VOCAB_SAVING_ENABLED` in
    don't need to. See decisions [003](../.project/decisions/003-vocab-sheet-design.md) /
    [004](../.project/decisions/004-srs-interval-schema.md).
    Optional: add an **`Example`** header. The app fills it with the sentence each new word was met
-   in ([005](../.project/decisions/005-reader-saves-base-forms.md)).
+   in ([006](../.project/decisions/006-reader-saves-base-forms.md)).
 4. After signing in, click the **sheet-status pill** in the top bar (shows **"No sheet"**)
    to open the **Connect** modal, paste the Sheet's URL or ID, and click **Connect sheet**.
    The app validates it (reachable + has the `Finnish`/`Translation` headers) before storing

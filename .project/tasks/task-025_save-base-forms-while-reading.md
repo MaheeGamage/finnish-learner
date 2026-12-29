@@ -20,7 +20,7 @@ goal: "[[002-build-v2-mvp]]"
 - [saveWord.ts](../../src/modules/reader/saveWord.ts) — looked-up word → base form, meaning, save
 - [sheetRows.ts](../../src/modules/vocab-store/adapters/sheetRows.ts) — finds the row and writes it
 - [SaveStatusLine.tsx](../../src/modules/reader/components/SaveStatusLine.tsx) — the tooltip line
-- [[005-reader-saves-base-forms]] — decision, waiting for sign-off
+- [[006-reader-saves-base-forms]] — decision, waiting for sign-off
 
 ## Log
 - 2026-12-27: Cause found [ai] by a second Claude session with browser access, in the live bundle.
@@ -31,3 +31,6 @@ goal: "[[002-build-v2-mvp]]"
   - All texts on a page now share one analyser, so saving can wait for it.
 - 2026-12-27: Checked [ai] with unit tests and in a browser (phone and desktop) against a stand-in
   for `/api/vocab`. Writing to a real Google Sheet, including a Table, is not tested yet.
+- 2026-12-29: Merged `main` [ai]. The live address now belongs to `stable` and its other user
+  ([[005-stable-branch-for-other-users]]), so saving must be switched on for Vercel's **Preview**
+  only; Production stays off. Added a test of the real save route against the fake sheet.
