@@ -60,19 +60,40 @@ Other users get the `stable` branch, not `main`. See [docs/releasing.md](docs/re
 
 ## Opening Text from a Link
 
-Put the text in the address and the app opens it straight in the reader:
+Put the text after `/#text=` in the address and the app opens it straight in the reader. There are two ways to write it:
+
+**Option 1: plain Finnish letters.** Shorter, and easy to write by hand or with an AI.
+
+```
+https://<your-app>/#text=Hyvää+päivää!%0A%0AMinä+olen+Mikko.
+```
+
+Only these need replacing:
+
+| In the text | In the link |
+|---|---|
+| space | `+` |
+| line break | `%0A` |
+| `&` | `%26` |
+| `+` | `%2B` |
+| `%` | `%25` |
+
+**Option 2: fully encoded.** Longer, but safer to share: some chat apps cut a link off at `ä` or `ö`. In JavaScript, use `encodeURIComponent(text)`.
 
 ```
 https://<your-app>/#text=Hyv%C3%A4%C3%A4%20p%C3%A4iv%C3%A4%C3%A4!%0A%0AMin%C3%A4%20olen%20Mikko.
 ```
 
-- URL-encode the text (`encodeURIComponent` in JavaScript). `%0A` is a line break. For a short text you can also type it into the address bar unencoded.
+### Getting a link from an AI
+
+> Write a short Finnish story. Then give me a Markdown link to `https://<your-app>/#text=` followed by the story. Keep the Finnish letters as they are, but write each space as `+`, line break as `%0A`, `&` as `%26`, `+` as `%2B` and `%` as `%25`.
+
+For option 2, end the prompt with "URL-encode the story with `encodeURIComponent`" instead.
+
+### Good to know
+
+- The text from the link replaces the one you were reading. The address is then cleaned, so a refresh keeps your place.
 - `/?text=...` works too, but only for short texts: it is sent to the server, which limits its length and may log it.
-- The linked text replaces the one you were reading. The address is then cleaned, so a refresh keeps your place.
-
-To get such links from an AI, ask it:
-
-> Write a short Finnish story. Then give me a link: `https://<your-app>/#text=` followed by the story, URL-encoded with `encodeURIComponent`.
 
 ---
 
