@@ -22,11 +22,13 @@ function ScrollLayout({ cards, renderCard }: LayoutProps) {
 
 /** One card on screen at a time, with a progress bar. */
 function StepsLayout({ cards, renderCard }: LayoutProps) {
-  // By id, not index: a review card arriving late must not swap the card being read.
-  const [currentId, setCurrentId] = useState(cards[0].id);
-  const index = Math.max(0, cards.findIndex((card) => card.id === currentId));
+  // By id, so cards coming or going above don't swap the one being read. If that one itself goes (a
+  // question that turned out to have no word), whatever took its place is shown.
+  const [current, setCurrent] = useState({ id: cards[0].id, index: 0 });
+  const found = cards.findIndex((card) => card.id === current.id);
+  const index = found >= 0 ? found : Math.min(current.index, cards.length - 1);
   const go = (to: number) => {
-    setCurrentId(cards[to].id);
+    setCurrent({ id: cards[to].id, index: to });
     window.scrollTo(0, 0);
   };
   return (

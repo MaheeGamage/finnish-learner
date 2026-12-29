@@ -20,7 +20,7 @@ Make learning so easy to start that it actually gets used: short posts at the re
 
 ```
 content sources ─→ posts ─→ feed (what comes next) ─→ cards ─→ layout
-  written posts              level, checks, due words    post      scroll
-  library, cut up                                        check     one at a time
-  Yle news, cut up                                       review    (next idea)
+  written posts              level, questions            post      scroll
+  library, cut up                 ↑                      question  one at a time
+  Yle news, cut up           words due in the sheet      finish    (next idea)
 ```

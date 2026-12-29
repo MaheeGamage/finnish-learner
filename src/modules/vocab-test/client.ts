@@ -7,6 +7,7 @@ import type {
   QuizResultResponse,
   QuizSessionResponse,
 } from './types';
+import type { QuestionKind, WordQuestion, WordQuestionsResponse } from './questions/types';
 
 const SHEET_ID_HEADER = 'x-vocab-sheet-id';
 const TUNING_HEADER = 'x-srs-tuning';
@@ -15,26 +16,42 @@ const TUNING_HEADER = 'x-srs-tuning';
 // A sync read is safe here: `ConfigGate` resolves config before any UI that could start a quiz.
 const tuningHeader = (): string => JSON.stringify(getClientConfig().SRS_TUNING);
 
-export type QuizSessionResult =
-  | { ok: true; cards: QuizCard[] }
-  | { ok: false; reason: 'no-sheet' | 'unauthenticated' | 'error' };
+export type LoadFailure = 'no-sheet' | 'unauthenticated' | 'error';
+type Failed = { ok: false; reason: LoadFailure };
 
-// Client → GET /api/quiz/session. Builds the session queue from the user's connected sheet.
-export async function fetchQuizSession(): Promise<QuizSessionResult> {
+export type QuizSessionResult = { ok: true; cards: QuizCard[] } | Failed;
+export type WordQuestionsResult = { ok: true; questions: WordQuestion[] } | Failed;
+
+/** GETs something built from the user's connected sheet. */
+async function getFromSheet<T>(path: string): Promise<{ ok: true; data: T } | Failed> {
   const sheetId = getVocabSheetId();
   if (!sheetId) return { ok: false, reason: 'no-sheet' };
-  let res: Response;
   try {
-    res = await fetch('/api/quiz/session', {
+    const res = await fetch(path, {
       headers: { [SHEET_ID_HEADER]: sheetId, [TUNING_HEADER]: tuningHeader() },
     });
+    if (res.status === 401) return { ok: false, reason: 'unauthenticated' };
+    if (!res.ok) return { ok: false, reason: 'error' };
+    return { ok: true, data: (await res.json()) as T };
   } catch {
     return { ok: false, reason: 'error' };
   }
-  if (res.status === 401) return { ok: false, reason: 'unauthenticated' };
-  if (!res.ok) return { ok: false, reason: 'error' };
-  const data = (await res.json()) as QuizSessionResponse;
-  return { ok: true, cards: data.cards };
+}
+
+// Client → GET /api/quiz/session. Builds the session queue from the user's connected sheet.
+export async function fetchQuizSession(): Promise<QuizSessionResult> {
+  const result = await getFromSheet<QuizSessionResponse>('/api/quiz/session');
+  return result.ok ? { ok: true, cards: result.data.cards } : result;
+}
+
+// Client → GET /api/quiz/questions. Questions about the words that are due.
+export async function fetchWordQuestions(
+  count: number,
+  kinds: readonly QuestionKind[],
+): Promise<WordQuestionsResult> {
+  const query = new URLSearchParams({ count: String(count), kinds: kinds.join(',') });
+  const result = await getFromSheet<WordQuestionsResponse>(`/api/quiz/questions?${query}`);
+  return result.ok ? { ok: true, questions: result.data.questions } : result;
 }
 
 // Client → POST /api/quiz/result. Records one graded card.

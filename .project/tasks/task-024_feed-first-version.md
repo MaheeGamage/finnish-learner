@@ -35,5 +35,6 @@ Mahee has tried both layouts and said what to keep, change or drop.
   Finnish speaker has checked them.
 - 2026-12-26: Preferences and automatic level added after Mahee asked for the feed to adjust to
   each user [human + ai].
+- 2026-12-29: Mahee didn't want questions written in advance. Quizzes now come from the sheet: [[task-026_word-quizzes-from-sheet]] [human].
 - 2026-12-26: Next ideas [ai]: pick posts by which words are already known in the sheet, topics, sound, more posts, words you got wrong coming back in later sets,
   the feed as the home page. Posts written by AI on demand would cost money per use: ask first.

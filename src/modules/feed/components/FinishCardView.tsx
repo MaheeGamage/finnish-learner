@@ -2,36 +2,30 @@
 
 import { useState } from 'react';
 import type { Level } from '@/modules/content';
-import type { LookedUpWord } from '../types';
+import type { WordMeaning } from '../types';
 import Card from './Card';
 
 interface Props {
   score: { right: number; total: number };
-  words: LookedUpWord[];
+  /** The reader's own words answered wrong in this set. */
+  missed: WordMeaning[];
+  lookedUp: WordMeaning[];
   level: Level;
   nextLevel: Level;
   onMore: () => void;
 }
 
-export default function FinishCardView({ score, words, level, nextLevel, onMore }: Props) {
+export default function FinishCardView({ score, missed, lookedUp, level, nextLevel, onMore }: Props) {
   return (
     <Card>
       <h2 className="text-xl font-semibold text-gray-900">Hyvä! That’s a full set.</h2>
       {score.total > 0 && (
         <p className="mt-1 text-gray-700">
-          {score.right} of {score.total} checks right.
+          {score.right} of {score.total} right.
         </p>
       )}
-      {words.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-2 text-gray-700">You looked these up. Remember them? Tap to see.</p>
-          <ul className="flex flex-wrap gap-2">
-            {words.map((entry) => (
-              <li key={entry.word}><RecallChip {...entry} /></li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <Recall title="These need more practice. Tap to see the meaning." words={missed} />
+      <Recall title="You looked these up. Remember them?" words={lookedUp} />
       {nextLevel !== level && (
         <p className="mt-4 text-gray-700">
           {nextLevel > level ? 'That looked easy' : 'That looked hard'}, so the next set is {nextLevel}.
@@ -48,7 +42,21 @@ export default function FinishCardView({ score, words, level, nextLevel, onMore 
   );
 }
 
-function RecallChip({ word, meaning }: LookedUpWord) {
+function Recall({ title, words }: { title: string; words: WordMeaning[] }) {
+  if (words.length === 0) return null;
+  return (
+    <div className="mt-4">
+      <p className="mb-2 text-gray-700">{title}</p>
+      <ul className="flex flex-wrap gap-2">
+        {words.map((entry) => (
+          <li key={entry.word}><RecallChip {...entry} /></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function RecallChip({ word, meaning }: WordMeaning) {
   const [open, setOpen] = useState(false);
   return (
     <button

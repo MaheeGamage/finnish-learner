@@ -2,7 +2,8 @@
 
 import { setUserOverride, useClientConfig } from '@/config/config.client';
 import type { PostKind } from '@/modules/content';
-import { FREQUENCIES, LAYOUTS, SET_SIZES, type FeedPreferences, type Frequency } from '../preferences';
+import { QUESTION_KINDS, type QuestionKind } from '@/modules/vocab-test';
+import { FREQUENCIES, LAYOUTS, SET_SIZES, WORDS_PER_POST, type FeedPreferences, type Frequency } from '../preferences';
 // Not the content barrel: it also exports file readers, which can't be bundled for the browser.
 import { POST_KINDS } from '../../content/posts/types';
 import Choice from './Choice';
@@ -16,47 +17,64 @@ const KIND_LABEL: Record<PostKind, string> = {
   news: 'Yle easy news (B1)',
 };
 
+const QUESTION_LABEL: Record<QuestionKind, string> = {
+  meaning: 'Choose the meaning',
+  word: 'Choose the Finnish word',
+  gap: 'Missing word in a sentence',
+  type: 'Type the word',
+};
+
 /** Every feed preference. Each change is saved at once. */
 export default function FeedSettingsPanel() {
   const preferences = useClientConfig((c) => c.FEED_PREFERENCES);
   const save = (change: Partial<FeedPreferences>) =>
     setUserOverride({ FEED_PREFERENCES: { ...preferences, ...change } });
 
-  const toggleKind = (kind: PostKind) =>
-    save({ kinds: POST_KINDS.filter((k) => (k === kind) !== preferences.kinds.includes(k)) });
-
   return (
     <div className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white px-5 shadow-sm sm:px-6">
       <Row title="Posts in a set">
         <Choice label="Posts in a set" options={SET_SIZES} value={preferences.setSize} onChange={(setSize) => save({ setSize })} />
       </Row>
-      <Row title="Quick checks" hint="A question about the post you just read.">
+      <Row title="My words" hint="Questions after each post, made from the words in your sheet. Needs sign-in.">
         <Choice
-          label="Quick checks"
+          label="Questions about my words after each post"
+          options={WORDS_PER_POST}
+          value={preferences.wordsPerPost}
+          onChange={(wordsPerPost) => save({ wordsPerPost })}
+          labelOf={(v) => (v === 0 ? 'None' : String(v))}
+        />
+      </Row>
+      {preferences.wordsPerPost > 0 && (
+        <Row title="Kinds of question" hint="New words get easier ones, words you know well harder ones. Keep at least one.">
+          <Checklist
+            options={QUESTION_KINDS}
+            value={preferences.questionKinds}
+            onChange={(questionKinds) => save({ questionKinds })}
+            labelOf={(kind) => QUESTION_LABEL[kind]}
+          />
+        </Row>
+      )}
+      <Row title="Questions about the post" hint="Checks that you understood it. These are written in advance.">
+        <Choice
+          label="Questions about the post"
           options={FREQUENCIES}
-          value={preferences.checks}
-          onChange={(checks) => save({ checks })}
+          value={preferences.postChecks}
+          onChange={(postChecks) => save({ postChecks })}
           labelOf={(v) => FREQUENCY_LABEL[v]}
         />
       </Row>
-      <Row title="Saved words" hint="Words due for review from your sheet. Needs sign-in.">
-        <Choice
-          label="Saved words"
-          options={FREQUENCIES}
-          value={preferences.savedWords}
-          onChange={(savedWords) => save({ savedWords })}
-          labelOf={(v) => FREQUENCY_LABEL[v]}
-        />
-      </Row>
-      <Row title="Adjust my level" hint="Moves up when a set was easy and down when it was hard. Uses your quick checks.">
-        <Choice
-          label="Adjust my level"
-          options={['auto', 'manual'] as const}
-          value={preferences.autoLevel ? 'auto' : 'manual'}
-          onChange={(v) => save({ autoLevel: v === 'auto' })}
-          labelOf={(v) => (v === 'auto' ? 'For me' : 'I’ll do it')}
-        />
-      </Row>
+      {/* Only questions about the posts show whether the level fits. */}
+      {preferences.postChecks !== 0 && (
+        <Row title="Adjust my level" hint="Moves up when a set was easy and down when it was hard.">
+          <Choice
+            label="Adjust my level"
+            options={['auto', 'manual'] as const}
+            value={preferences.autoLevel ? 'auto' : 'manual'}
+            onChange={(v) => save({ autoLevel: v === 'auto' })}
+            labelOf={(v) => (v === 'auto' ? 'For me' : 'I’ll do it')}
+          />
+        </Row>
+      )}
       <Row title="Layout">
         <Choice
           label="Layout"
@@ -67,23 +85,12 @@ export default function FeedSettingsPanel() {
         />
       </Row>
       <Row title="What to read" hint="Keep at least one.">
-        <div className="space-y-1">
-          {POST_KINDS.map((kind) => {
-            const on = preferences.kinds.includes(kind);
-            return (
-              <label key={kind} className="flex items-center gap-2 py-1 text-sm text-gray-800">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={on && preferences.kinds.length === 1}
-                  onChange={() => toggleKind(kind)}
-                  className="h-4 w-4 accent-indigo-600"
-                />
-                {KIND_LABEL[kind]}
-              </label>
-            );
-          })}
-        </div>
+        <Checklist
+          options={POST_KINDS}
+          value={preferences.kinds}
+          onChange={(kinds) => save({ kinds })}
+          labelOf={(kind) => KIND_LABEL[kind]}
+        />
       </Row>
     </div>
   );
@@ -97,6 +104,36 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
         {hint && <p className="text-xs text-gray-500">{hint}</p>}
       </div>
       {children}
+    </div>
+  );
+}
+
+interface ChecklistProps<T extends string> {
+  options: readonly T[];
+  value: T[];
+  onChange: (value: T[]) => void;
+  labelOf: (option: T) => string;
+}
+
+/** Pick any number, but at least one: the last one left can't be turned off. */
+function Checklist<T extends string>({ options, value, onChange, labelOf }: ChecklistProps<T>) {
+  return (
+    <div className="space-y-1">
+      {options.map((option) => {
+        const on = value.includes(option);
+        return (
+          <label key={option} className="flex items-center gap-2 py-1 text-sm text-gray-800">
+            <input
+              type="checkbox"
+              checked={on}
+              disabled={on && value.length === 1}
+              onChange={() => onChange(options.filter((o) => (o === option) !== value.includes(o)))}
+              className="h-4 w-4 accent-indigo-600"
+            />
+            {labelOf(option)}
+          </label>
+        );
+      })}
     </div>
   );
 }

@@ -6,16 +6,17 @@ import { DEFAULT_PREFERENCES, parsePreferences } from '../preferences.ts';
 import { buildCards, pickPosts, repickAfter, shiftLevel } from './batch.ts';
 import { DEFAULT_PROGRESS, parseProgress } from '../storage.ts';
 import type { Level, Post } from '../../content/posts/types.ts';
-import type { QuizCard } from '../../vocab-test/types.ts';
+import type { WordQuestion } from '../../vocab-test/questions/types.ts';
+import type { WordQuiz } from '../types.ts';
 
 const post = (id: string, level: Level = 'A1', text = 'Liisa lukee kirjaa puistossa.'): Post => ({
   id, level, text, kind: 'written', author: 'Liisa', emoji: '📖',
 });
 const ids = (posts: { id: string }[]) => posts.map((p) => p.id).join(' ');
-const review = (rowNumber: number): QuizCard => ({
-  direction: 'fi-en',
-  item: { rowNumber, finnish: 'koira', translation: 'dog', example: null, lastTested: null, intervalSeconds: null },
-});
+const question: WordQuestion = {
+  kind: 'type', cue: 'dog', options: [], answer: 'koira',
+  item: { rowNumber: 2, finnish: 'koira', translation: 'dog', example: null, lastTested: null, intervalSeconds: null },
+};
 
 test('a written question keeps its first option as the answer, whatever the display order', () => {
   const check = buildCheck({ ...post('a'), question: { lang: 'en', prompt: 'Who?', options: ['Liisa', 'Mikko', 'Jari'] } }, []);
@@ -74,13 +75,18 @@ test('changing level replaces what is ahead and keeps what is read', () => {
   assert.equal(ids(next), 'a b d x');
 });
 
-test('checks and saved words follow the chosen rhythm, then comes the finish line', () => {
+test('questions follow each post in the chosen rhythm, then comes the finish line', () => {
   const check = { prompt: '?', promptLang: 'en' as const, options: ['x'], answer: 'x' };
-  const cards = (checks: 0 | 1 | 2, savedWords: 0 | 1 | 2) =>
-    ids(buildCards(['a', 'b', 'c'].map((id) => post(id)), (p) => (p.id === 'c' ? null : check), [review(7), review(8)], { checks, savedWords }));
-  assert.equal(cards(1, 2), 'a check:a b check:b review:7 c finish');
-  assert.equal(cards(2, 1), 'a review:7 b check:b review:8 c finish');
-  assert.equal(cards(0, 0), 'a b c finish');
+  const cards = (quiz: WordQuiz, postChecks: 0 | 1 | 2, wordsPerPost: 0 | 1 | 2) =>
+    ids(buildCards(['a', 'b'].map((id) => post(id)), () => check, quiz, { postChecks, wordsPerPost }));
+  const ready = (count: number): WordQuiz => ({ status: 'ready', questions: Array(count).fill(question) });
+
+  assert.equal(cards(ready(4), 0, 2), 'a question:0 question:1 b question:2 question:3 finish');
+  assert.equal(cards(ready(2), 1, 1), 'a check:a question:0 b check:b question:1 finish');
+  assert.equal(cards(ready(1), 2, 1), 'a question:0 b check:b finish', 'fewer words than places');
+  assert.equal(cards({ status: 'loading' }, 0, 1), 'a question:0 b question:1 finish', 'places are held while loading');
+  assert.equal(cards({ status: 'none', reason: 'no-sheet' }, 0, 2), 'a notice b finish', 'said once, not after every post');
+  assert.equal(cards({ status: 'off' }, 0, 0), 'a b finish');
 });
 
 test('the level follows results: up when easy, down when hard, unchanged otherwise', () => {
@@ -97,8 +103,8 @@ test('the level follows results: up when easy, down when hard, unchanged otherwi
 test('stored preferences are checked field by field', () => {
   assert.equal(parsePreferences('x'), null);
   assert.deepEqual(parsePreferences({}), DEFAULT_PREFERENCES);
-  assert.deepEqual(parsePreferences({ layout: 'steps', setSize: 400, checks: 0, kinds: ['news', 'spam'] }), {
-    ...DEFAULT_PREFERENCES, layout: 'steps', checks: 0, kinds: ['news'],
+  assert.deepEqual(parsePreferences({ layout: 'steps', setSize: 400, wordsPerPost: 0, questionKinds: ['type', 7], kinds: ['news', 'spam'] }), {
+    ...DEFAULT_PREFERENCES, layout: 'steps', wordsPerPost: 0, questionKinds: ['type'], kinds: ['news'],
   });
   assert.deepEqual(parsePreferences({ kinds: [] })?.kinds, DEFAULT_PREFERENCES.kinds, 'never no posts at all');
 });

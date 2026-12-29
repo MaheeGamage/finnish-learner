@@ -1,13 +1,10 @@
 import { LEVELS, type Level, type Post } from '../../content/posts/types.ts';
-import type { QuizCard } from '../../vocab-test/types.ts';
 import type { FeedPreferences, Frequency } from '../preferences.ts';
-import type { Check, FeedCard } from '../types.ts';
+import type { Check, FeedCard, WordQuiz } from '../types.ts';
 
-/** How often checks and saved words come up. */
-export type Rhythm = Pick<FeedPreferences, 'checks' | 'savedWords'>;
+/** What follows a post, and how often. */
+export type Rhythm = Pick<FeedPreferences, 'postChecks' | 'wordsPerPost'>;
 
-/** How many of the first `posts` posts are followed by something at this frequency. */
-export const countAt = (every: Frequency, posts: number): number => (every ? Math.floor(posts / every) : 0);
 const isTurn = (every: Frequency, posts: number): boolean => every !== 0 && posts % every === 0;
 
 /** One level easier (-1) or harder (+1); null when there is no such level. */
@@ -41,22 +38,30 @@ export function repickAfter(
   return [...kept, ...pickPosts(posts, level, skip, batch.length - kept.length)];
 }
 
-/** Lays a batch out as cards: posts, with checks and saved words in the chosen rhythm, and a finish line. */
+/** The questions about the reader's words that follow the `index`th post. */
+function questionCards(quiz: WordQuiz, postId: string, index: number, perPost: number): FeedCard[] {
+  if (quiz.status === 'none') return index === 0 ? [{ kind: 'notice', id: 'notice', reason: quiz.reason }] : [];
+  if (quiz.status === 'off') return [];
+  return Array.from({ length: perPost }, (_, i) => index * perPost + i).flatMap((slot) => {
+    // While loading, every slot is held open, so the cards below don't move when the words arrive.
+    const question = quiz.status === 'ready' ? quiz.questions[slot] : null;
+    return question === undefined ? [] : [{ kind: 'question' as const, id: `question:${slot}`, postId, question }];
+  });
+}
+
+/** Lays a batch out as cards: posts, each with its questions in the chosen rhythm, and a finish line. */
 export function buildCards(
   batch: Post[],
   checkFor: (post: Post) => Check | null,
-  reviews: QuizCard[],
+  quiz: WordQuiz,
   rhythm: Rhythm,
 ): FeedCard[] {
   const cards: FeedCard[] = [];
   batch.forEach((post, i) => {
-    const posts = i + 1;
     cards.push({ kind: 'post', id: post.id, post });
-    const check = isTurn(rhythm.checks, posts) ? checkFor(post) : null;
+    const check = isTurn(rhythm.postChecks, i + 1) ? checkFor(post) : null;
     if (check) cards.push({ kind: 'check', id: `check:${post.id}`, post, check });
-
-    const quizCard = isTurn(rhythm.savedWords, posts) ? reviews[countAt(rhythm.savedWords, posts) - 1] : undefined;
-    if (quizCard) cards.push({ kind: 'review', id: `review:${quizCard.item.rowNumber}`, quizCard });
+    cards.push(...questionCards(quiz, post.id, i, rhythm.wordsPerPost));
   });
   cards.push({ kind: 'finish', id: 'finish' });
   return cards;

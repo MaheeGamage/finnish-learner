@@ -1,5 +1,14 @@
 import type { Post } from '@/modules/content';
-import type { QuizCard } from '@/modules/vocab-test';
+import type { LoadFailure, WordQuestion } from '@/modules/vocab-test';
+
+/** Why there are no questions about the reader's words. `empty`: nothing in the sheet is due. */
+export type NoQuestions = LoadFailure | 'empty';
+
+/** The questions for the current set of posts. */
+export type WordQuiz =
+  | { status: 'off' | 'loading' }
+  | { status: 'ready'; questions: WordQuestion[] }
+  | { status: 'none'; reason: NoQuestions };
 
 /** One question about a post, with its options already in display order. */
 export interface Check {
@@ -18,11 +27,13 @@ export interface Check {
 export type FeedCard =
   | { kind: 'post'; id: string; post: Post }
   | { kind: 'check'; id: string; post: Post; check: Check }
-  | { kind: 'review'; id: string; quizCard: QuizCard }
+  /** About a word from the reader's sheet. Null while the words are still loading. */
+  | { kind: 'question'; id: string; postId: string; question: WordQuestion | null }
+  | { kind: 'notice'; id: string; reason: NoQuestions }
   | { kind: 'finish'; id: string };
 
-/** A word the reader looked up in this batch. */
-export interface LookedUpWord {
+/** A word to look back at when the set is done. */
+export interface WordMeaning {
   word: string;
   meaning: string;
 }

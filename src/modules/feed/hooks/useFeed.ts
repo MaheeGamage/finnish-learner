@@ -2,15 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Level, Post } from '@/modules/content';
-import { fetchQuizSession, submitQuizResult, type Grade, type QuizCard } from '@/modules/vocab-test';
+import {
+  fetchWordQuestions,
+  judgeAnswer,
+  OUTCOME_GRADE,
+  submitQuizResult,
+  type WordQuestion,
+} from '@/modules/vocab-test';
 import { notify } from '@/modules/notifications';
 import { buildCheck } from '../services/checks';
 import { setUserOverride, useClientConfig } from '@/config/config.client';
 import { adaptLevel } from '../services/adaptLevel';
-import { buildCards, countAt, pickPosts, repickAfter, shiftLevel } from '../services/batch';
+import { buildCards, pickPosts, repickAfter, shiftLevel } from '../services/batch';
 import { loadProgress, saveProgress, type FeedProgress } from '../storage';
 import type { Layout } from '../preferences';
-import type { LookedUpWord } from '../types';
+import type { WordMeaning, WordQuiz } from '../types';
 
 /**
  * All feed state and actions, with no opinion on how it looks. A new design is a new component on
@@ -18,34 +24,46 @@ import type { LookedUpWord } from '../types';
  */
 export function useFeed(allPosts: Post[]) {
   const preferences = useClientConfig((c) => c.FEED_PREFERENCES);
-  const { setSize, checks, savedWords, kinds } = preferences;
+  const { setSize, wordsPerPost, questionKinds, postChecks, kinds } = preferences;
   const posts = useMemo(() => allPosts.filter((post) => kinds.includes(post.kind)), [allPosts, kinds]);
 
   const [progress, setProgress] = useState<FeedProgress>(loadProgress);
   const [batch, setBatch] = useState(() => pickPosts(posts, progress.level, new Set(progress.done), setSize));
   const [batchNumber, setBatchNumber] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [reviews, setReviews] = useState<QuizCard[]>([]);
-  const [grades, setGrades] = useState<Record<string, Grade>>({});
+  const [quiz, setQuiz] = useState<WordQuiz>({ status: wordsPerPost > 0 ? 'loading' : 'off' });
   // Set when the reader picks a level during the set: their choice then beats the automatic one.
   const [levelPicked, setLevelPicked] = useState(false);
-  const [lookedUp, setLookedUp] = useState<LookedUpWord[]>([]);
+  const [lookedUp, setLookedUp] = useState<WordMeaning[]>([]);
 
   useEffect(() => saveProgress(progress), [progress]);
 
-  // Saved words that are due. Without a sheet or a sign-in there are none, and the feed simply has
-  // no review cards. The ref stops Strict Mode's second run from fetching twice.
-  const requested = useRef(false);
-  useEffect(() => {
-    if (requested.current) return;
-    requested.current = true;
-    void fetchQuizSession().then((result) => result.ok && setReviews(result.cards));
-  }, []);
+  // Answers still being saved. New questions wait for them, so a word just answered isn't still due.
+  const saving = useRef(new Set<Promise<unknown>>());
+  const latestRequest = useRef(0);
+  const loadQuestions = useCallback(async () => {
+    const request = ++latestRequest.current;
+    setQuiz({ status: 'loading' });
+    await Promise.all(saving.current);
+    const result = await fetchWordQuestions(batch.length * wordsPerPost, questionKinds);
+    if (request !== latestRequest.current) return; // the reader has moved on to another set
+    if (!result.ok) setQuiz({ status: 'none', reason: result.reason });
+    else if (result.questions.length === 0) setQuiz({ status: 'none', reason: 'empty' });
+    else setQuiz({ status: 'ready', questions: result.questions });
+  }, [batch.length, wordsPerPost, questionKinds]);
 
-  const cards = useMemo(() => {
-    const from = batchNumber * countAt(savedWords, setSize);
-    return buildCards(batch, (post) => buildCheck(post, allPosts), reviews.slice(from), { checks, savedWords });
-  }, [batch, batchNumber, allPosts, reviews, checks, savedWords, setSize]);
+  // One request per set. The ref also stops Strict Mode's second run from asking twice.
+  const requestedFor = useRef(-1);
+  useEffect(() => {
+    if (requestedFor.current === batchNumber || batch.length === 0 || wordsPerPost === 0) return;
+    requestedFor.current = batchNumber;
+    void loadQuestions();
+  }, [batchNumber, batch.length, wordsPerPost, loadQuestions]);
+
+  const cards = useMemo(
+    () => buildCards(batch, (post) => buildCheck(post, allPosts), quiz, { postChecks, wordsPerPost }),
+    [batch, allPosts, quiz, postChecks, wordsPerPost],
+  );
 
   const answer = (cardId: string, postId: string, option: string) => {
     setAnswers((prev) => (cardId in prev ? prev : { ...prev, [cardId]: option }));
@@ -65,10 +83,16 @@ export function useFeed(allPosts: Post[]) {
     if (level) changeLevel(level, post.id);
   };
 
-  const gradeReview = async (cardId: string, { item }: QuizCard, grade: Grade) => {
-    setGrades((prev) => ({ ...prev, [cardId]: grade }));
-    const { ok } = await submitQuizResult(item.rowNumber, item.lastTested, item.intervalSeconds, grade);
-    if (!ok) notify({ variant: 'error', message: `Couldn't save your answer for “${item.finnish}”` });
+  /** Answers a question about a saved word, and saves the result to the sheet as the Test page does. */
+  const answerQuestion = async (cardId: string, postId: string, question: WordQuestion, given: string) => {
+    if (cardId in answers) return;
+    answer(cardId, postId, given);
+    const { rowNumber, lastTested, intervalSeconds, finnish } = question.item;
+    const save = submitQuizResult(rowNumber, lastTested, intervalSeconds, OUTCOME_GRADE[judgeAnswer(question, given)]);
+    saving.current.add(save);
+    const { ok } = await save;
+    saving.current.delete(save);
+    if (!ok) notify({ variant: 'error', message: `Couldn't save your answer for “${finnish}”` });
   };
 
   const startBatch = (level: Level, done: string[]) => {
@@ -76,6 +100,7 @@ export function useFeed(allPosts: Post[]) {
     setBatch(pickPosts(posts, level, new Set(done), setSize));
     setBatchNumber((n) => n + 1);
     setAnswers({});
+    setQuiz({ status: wordsPerPost > 0 ? 'loading' : 'off' });
     setLookedUp([]);
     setLevelPicked(false);
   };
@@ -84,11 +109,29 @@ export function useFeed(allPosts: Post[]) {
     setLookedUp((prev) => (prev.some((w) => w.word === word) ? prev : [...prev, { word, meaning }]));
   }, []);
 
-  const answered = cards.filter((card) => card.kind === 'check').filter((card) => card.id in answers);
-  const right = answered.filter((card) => answers[card.id] === card.check.answer).length;
+  // What was answered in this set: questions about the posts, and about the reader's own words.
+  const postAnswers = cards.flatMap((card) =>
+    card.kind === 'check' && card.id in answers ? [answers[card.id] === card.check.answer] : [],
+  );
+  const wordAnswers = cards.flatMap((card) =>
+    card.kind === 'question' && card.question && card.id in answers
+      ? [{ item: card.question.item, right: judgeAnswer(card.question, answers[card.id]) !== 'wrong' }]
+      : [],
+  );
+  const postsRight = postAnswers.filter(Boolean).length;
+  const missed = wordAnswers
+    .filter(({ right }) => !right)
+    .map(({ item }): WordMeaning => ({ word: item.finnish, meaning: item.translation }));
+
+  // Only questions about the posts say anything about the reading level.
   const nextLevel =
     preferences.autoLevel && !levelPicked
-      ? adaptLevel(progress.level, { right, answered: answered.length, posts: batch.length, lookups: lookedUp.length })
+      ? adaptLevel(progress.level, {
+          right: postsRight,
+          answered: postAnswers.length,
+          posts: batch.length,
+          lookups: lookedUp.length,
+        })
       : progress.level;
 
   return {
@@ -98,16 +141,21 @@ export function useFeed(allPosts: Post[]) {
     nextLevel,
     layout: preferences.layout,
     answers,
-    grades,
     lookedUp,
+    /** The reader's own words answered wrong in this set. */
+    missed,
     /** Identifies the batch, so a layout can start over when it changes. */
     batchNumber,
     isEmpty: batch.length === 0,
-    score: { right, total: answered.length },
+    score: {
+      right: postsRight + wordAnswers.length - missed.length,
+      total: postAnswers.length + wordAnswers.length,
+    },
     answer,
+    answerQuestion,
+    reloadQuestions: loadQuestions,
     changeLevel,
     ratePost,
-    gradeReview,
     addLookedUp,
     setLayout: (layout: Layout) => setUserOverride({ FEED_PREFERENCES: { ...preferences, layout } }),
     nextBatch: () => startBatch(nextLevel, [...new Set([...progress.done, ...batch.map((post) => post.id)])]),
