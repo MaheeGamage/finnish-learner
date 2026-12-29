@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import type { TranslationEvent } from './types';
-import { aggregateTranslations } from './sessionExport';
+import type { TranslationEvent } from '../types';
+import { aggregateTranslations } from '../sessionExport';
+import WordList from './WordList';
 
 interface SessionSummaryProps {
   translations: TranslationEvent[];
   sessionStart: number | null;
-  sourceLang: string;
-  targetLang: string;
+  sourceLang: 'en' | 'fi';
+  targetLang: 'en' | 'fi';
   contentSnippet: string;
 }
 
@@ -105,56 +106,7 @@ export default function SessionSummary({
         />
       </div>
 
-      {/* Most translated words */}
-      <div>
-        <h3 className="text-sm font-semibold text-gray-600 mb-2">
-          Most Translated Words
-        </h3>
-        <div className="overflow-x-auto rounded-lg border border-gray-100">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
-                <th className="px-3 py-2 text-left font-medium">Word</th>
-                <th className="px-3 py-2 text-left font-medium">Translation</th>
-                <th className="px-3 py-2 text-center font-medium">Times</th>
-                <th className="px-3 py-2 text-center font-medium">Type</th>
-              </tr>
-            </thead>
-            <tbody>
-              {aggregated.slice(0, 10).map((item, idx) => (
-                <tr
-                  key={item.word}
-                  className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
-                >
-                  <td className="px-3 py-2 font-medium text-gray-800">{item.word}</td>
-                  <td className="px-3 py-2 text-indigo-600">
-                    {typeof item.translation === 'string' 
-                      ? item.translation 
-                      : (item.translation as { fallbackTranslation?: string | null })?.fallbackTranslation || 'Translation error'}
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    <span className={`inline-block min-w-[1.5rem] text-center px-1.5 py-0.5 rounded-full text-xs font-semibold
-                      ${item.count > 2 ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-600'}`}>
-                      {item.count}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    <span className={`text-xs px-1.5 py-0.5 rounded-full
-                      ${item.type === 'hover' ? 'bg-blue-50 text-blue-600' : 'bg-purple-50 text-purple-600'}`}>
-                      {item.type}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {aggregated.length > 10 && (
-          <p className="text-xs text-gray-400 mt-1 text-right">
-            +{aggregated.length - 10} more words translated
-          </p>
-        )}
-      </div>
+      <WordList events={translations} sourceLang={sourceLang} targetLang={targetLang} />
 
       {/* Export button + View JSON link */}
       <div className="flex items-center justify-end gap-3 pt-1">

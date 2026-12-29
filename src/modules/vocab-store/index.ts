@@ -5,7 +5,7 @@
  * recordLookup / getLookups / clearLookups: legacy localStorage helpers (kept for compatibility)
  */
 
-export { saveVocab, getSaveBlocker, isKnownSaved, notifySaveFailed } from './saveVocab';
+export { saveVocab, fetchSavedWords } from './saveVocab';
 export type { SaveStatus } from './saveVocab';
 export {
   getVocabSheetId,

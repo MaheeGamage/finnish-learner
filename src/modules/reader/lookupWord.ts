@@ -1,27 +1,15 @@
 import { fetchRichTranslation, type RichTranslation } from '@/modules/translation';
-import { saveWord, type WordSave } from './saveWord';
-import { meaningOf } from './vocabEntry';
 
-export { meaningOf };
-
-interface LookupOptions {
-    /** Sentence the word was met in, saved as its example. */
-    sentence?: string;
-    /** Told what became of the save, once known. */
-    onSaved?: (save: WordSave) => void;
-}
+/** The one-line meaning of a lookup, or null when no source knew the word. */
+export const meaningOf = (t: RichTranslation): string | null =>
+    t.definitions[0]?.text || t.fallbackTranslation || null;
 
 /**
- * Looks a word up and saves its base form to the user's vocabulary. The save runs in the
- * background, so it never delays showing the meaning.
+ * Looks a word up. This never saves it: the reader picks the words worth keeping in the Overview
+ * (decision 006). Meanings are always English for now, so `_targetLang` has no effect yet.
  */
-export async function lookupWord(
+export const lookupWord = (
     word: string,
     sourceLang: 'en' | 'fi',
-    targetLang: 'en' | 'fi',
-    { sentence, onSaved }: LookupOptions = {},
-): Promise<RichTranslation> {
-    const result = await fetchRichTranslation(word, sourceLang);
-    if (meaningOf(result)) void saveWord(result, sourceLang, targetLang, sentence).then(onSaved);
-    return result;
-}
+    _targetLang: 'en' | 'fi',
+): Promise<RichTranslation> => fetchRichTranslation(word, sourceLang);

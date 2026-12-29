@@ -142,13 +142,14 @@ export default function Home() {
   };
 
   const handleWordTranslated = useCallback(
-    (word: string, translation: string, type: 'hover' | 'selection') => {
+    (word: string, translation: string, type: 'hover' | 'selection', sentence?: string) => {
       const event: TranslationEvent = {
         word,
         translation,
         sourceLang,
         targetLang,
         type,
+        sentence,
         timestamp: Date.now(),
       };
       setSessionTranslations((prev) => {

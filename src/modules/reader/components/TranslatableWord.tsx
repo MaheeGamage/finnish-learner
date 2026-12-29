@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { RichTranslation } from '@/modules/translation';
 import { hasTextSelection } from '../textUtils';
-import { lookupWord, meaningOf } from '../lookupWord';
+import { lookupWord } from '../lookupWord';
 import { cleanToken } from '../textUtils';
-import type { WordSave } from '../saveWord';
 import WordDetails from './WordDetails';
-import SaveStatusLine from './SaveStatusLine';
 import { TRANSLATION_DELAY_MS, TEXT_COLORS, BACKGROUND_COLORS, TRANSLATION_MODES, TranslationMode } from '../config/readerConfig';
 import { TRANSLATION_CONFIG } from '../config/selectionConfig';
 import type { MorphologyResult } from '@/modules/morphology';
@@ -17,11 +15,11 @@ interface TranslatableWordProps {
     targetLang: 'en' | 'fi';
     onHover: () => void;
     onTranslated: (tokenIndex: number) => void;
-    onWordTranslated?: (word: string, translation: string, type: 'hover') => void;
+    onWordTranslated?: (word: string, translation: string, type: 'hover', sentence?: string) => void;
     isActive: boolean;
     isLastTranslated: boolean;
     translationMode: TranslationMode;
-    /** The sentence this word is in, saved with it as an example. */
+    /** The sentence this word is in, reported along with it. */
     getSentence?: (tokenIndex: number) => string;
     /** Morphology analyser — absent when sourceLang has no adapter yet. */
     analyse?: (word: string) => MorphologyResult | null;
@@ -47,7 +45,6 @@ export default function TranslatableWord({
 
     const [translation, setTranslation] = useState<RichTranslation | null>(null);
     const [morphology, setMorphology] = useState<MorphologyResult | null>(null);
-    const [save, setSave] = useState<WordSave | null>(null);
     const [isHighlighted, setIsHighlighted] = useState(false);
     const [tooltipPosition, setTooltipPosition] = useState<'top' | 'bottom'>('top');
     const [tooltipCoords, setTooltipCoords] = useState({ top: 0, left: 0 });
@@ -163,15 +160,12 @@ export default function TranslatableWord({
     }, [isHighlighted, translation, isTooltipReady, getTooltipContent]);
 
     const handleTranslation = async (text: string) => {
-        // A tap also fires mouse events, which would look up and save the word a second time.
+        // A tap also fires mouse events, which would look the word up a second time.
         if (lookedUpRef.current === text) return;
         lookedUpRef.current = text;
         try {
             setIsTooltipReady(false);
-            const result = await lookupWord(text, sourceLang, targetLang, {
-                sentence: getSentence?.(tokenIndex),
-                onSaved: setSave,
-            });
+            const result = await lookupWord(text, sourceLang, targetLang);
             if (!result) return;
 
             setTranslation(result);
@@ -179,7 +173,7 @@ export default function TranslatableWord({
             onTranslated(tokenIndex);
             const translationText = result.fallbackTranslation || result.definitions.map(d => d.text).join(', ') || '';
             if (translationText && translationText !== TRANSLATION_CONFIG.ERRORS.TRANSLATION_ERROR) {
-                onWordTranslated?.(text, translationText, 'hover');
+                onWordTranslated?.(text, translationText, 'hover', getSentence?.(tokenIndex) || undefined);
             }
             // Calculate position while tooltip is invisible
             requestAnimationFrame(() => {
@@ -347,8 +341,7 @@ export default function TranslatableWord({
 
         const rafId = requestAnimationFrame(updateTooltipPosition);
         return () => cancelAnimationFrame(rafId);
-        // `save` changes the tooltip's text, and so its width.
-    }, [isHighlighted, translation, save, updateTooltipPosition]);
+    }, [isHighlighted, translation, updateTooltipPosition]);
 
     const lastTranslatedClass = !isHighlighted && isLastTranslated ? BACKGROUND_COLORS.LAST_TRANSLATED : '';
     const highlightClass = isHighlighted
@@ -391,7 +384,6 @@ export default function TranslatableWord({
                         pointer-events-none select-none backdrop-blur-[2px]"
                 >
                     <WordDetails word={cleanWord} translation={translation} morphology={morphology} />
-                    {meaningOf(translation) && <SaveStatusLine save={save} />}
                 </span>
             )}
         </span>

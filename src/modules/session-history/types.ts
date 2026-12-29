@@ -4,6 +4,8 @@ export interface TranslationEvent {
   sourceLang: string;
   targetLang: string;
   type: 'hover' | 'selection';
+  /** Sentence the word was met in. Missing in sessions stored before this was recorded. */
+  sentence?: string;
   timestamp: number;
 }
 

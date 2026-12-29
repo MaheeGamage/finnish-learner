@@ -19,7 +19,7 @@ interface TranslatableTextProps {
     /** Notified with the token range whenever a word/selection is translated (e.g. to persist + highlight). */
     onTranslatedRange?: (range: LastTranslatedRange) => void;
     /** Notified of each translated word/selection (e.g. session history). */
-    onWordTranslated?: (word: string, translation: string, type: 'hover' | 'selection') => void;
+    onWordTranslated?: (word: string, translation: string, type: 'hover' | 'selection', sentence?: string) => void;
     /** Extra classes on the wrapping element. */
     className?: string;
 }

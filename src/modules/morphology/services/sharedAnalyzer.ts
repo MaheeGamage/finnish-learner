@@ -1,8 +1,8 @@
 import { FinnishMorphologyAnalyzer } from '../adapters/FinnishMorphologyAnalyzer.ts';
 import type { MorphologyAnalyzer, MorphologyResult } from '../ports/MorphologyAnalyzer.ts';
 
-// One analyser for the whole page. It's a large WASM download, so every text shares it, and saving
-// a word can wait for the same load the tooltip is waiting for.
+// One analyser for the whole page. It's a large WASM download, so every text and the Overview
+// share it, and can wait for the same load.
 let loading: Promise<MorphologyAnalyzer> | null = null;
 let ready: MorphologyAnalyzer | null = null;
 const cache = new Map<string, MorphologyResult | null>();
