@@ -151,7 +151,7 @@ Text is split with `/(\s+)/g` — whitespace tokens are rendered as plain `<span
 
 ### 4.8 Opening Text from a Link
 
-- `/#text=<encoded text>` (or `/?text=`, short texts only) opens the text directly in learning mode. Parsed in `src/modules/reader/linkedText.ts`.
+- `/#text=<encoded text>` (or `/?text=`, short texts only) opens the text directly in learning mode. Parsed in `src/modules/reader/textFromUrl.ts`.
 - It replaces the saved text and session, then is removed from the address bar. Opening the link of the text already being read keeps the session.
 
 ---

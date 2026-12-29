@@ -16,7 +16,7 @@ import {
   getLastTranslatedRange,
   clearReadingScrollY,
   clearLastTranslatedRange,
-  takeLinkedText,
+  takeTextFromUrl,
   type LastTranslatedRange,
 } from '@/modules/reader';
 import {
@@ -67,14 +67,14 @@ export default function Home() {
   // Load the linked or saved text and view state when component mounts
   useEffect(() => {
     const savedText = getStoredInputText();
-    const linkedText = takeLinkedText();
-    if (linkedText && linkedText !== savedText) {
-      startReading(linkedText);
+    const textFromUrl = takeTextFromUrl();
+    if (textFromUrl && textFromUrl !== savedText) {
+      startReading(textFromUrl);
       return;
     }
 
     // Opening the link of the current text again continues where the reader left off
-    if (linkedText) saveViewState(false);
+    if (textFromUrl) saveViewState(false);
     const savedViewState = getStoredViewState();
     const storedScrollY = getReadingScrollY();
     const storedLastTranslatedRange = getLastTranslatedRange();
@@ -109,15 +109,15 @@ export default function Home() {
   // A `#text=` link opened in a tab that already shows the reader doesn't reload the page
   useEffect(() => {
     const handleHashChange = () => {
-      const linkedText = takeLinkedText();
-      if (!linkedText) return;
-      if (linkedText === getStoredInputText()) {
-        setText(linkedText);
+      const textFromUrl = takeTextFromUrl();
+      if (!textFromUrl) return;
+      if (textFromUrl === getStoredInputText()) {
+        setText(textFromUrl);
         setShowInput(false);
         saveViewState(false);
         return;
       }
-      startReading(linkedText);
+      startReading(textFromUrl);
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', handleHashChange);

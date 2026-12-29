@@ -31,4 +31,4 @@ export {
 } from './storage';
 export type { LastTranslatedRange } from './storage';
 
-export { takeLinkedText } from './linkedText';
+export { takeTextFromUrl } from './textFromUrl';
