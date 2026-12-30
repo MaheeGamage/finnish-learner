@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react';
 import { SELECTION_CONFIG, TRANSLATION_CONFIG } from '../config/selectionConfig';
 import { TRANSLATION_MODES, TranslationMode } from '../config/readerConfig';
+import { cleanToken } from '../textUtils';
 import { fetchRichTranslation, RichTranslation } from '@/modules/translation';
-import { saveVocab } from '@/modules/vocab-store';
 
 interface SelectionTranslationPopupProps {
   sourceLang: 'en' | 'fi';
@@ -14,7 +14,9 @@ interface SelectionTranslationPopupProps {
   /** CSS selector for the element that scopes which selections are translated. */
   scopeSelector?: string;
   onTranslated: (range: { start: number; end: number }) => void;
-  onSelectionTranslated?: (word: string, translation: string, type: 'selection') => void;
+  onSelectionTranslated?: (word: string, translation: string, type: 'selection', sentence?: string) => void;
+  /** The sentence a token is in, reported along with the selection. */
+  getSentence?: (tokenIndex: number) => string;
 }
 
 export default function SelectionTranslationPopup({
@@ -25,6 +27,7 @@ export default function SelectionTranslationPopup({
   scopeSelector = '[data-translatable-text]',
   onTranslated,
   onSelectionTranslated,
+  getSentence,
 }: SelectionTranslationPopupProps) {
   const [selectedText, setSelectedText] = useState('');
   const [richTranslation, setRichTranslation] = useState<RichTranslation | null>(null);
@@ -136,15 +139,11 @@ export default function SelectionTranslationPopup({
             if (result && tokenRange) {
               onTranslated(tokenRange);
               const translationText = result.fallbackTranslation || result.definitions.map(d => d.text).join(', ') || '';
+              // Without the punctuation around it, so "talossa." and "talossa" are one word.
+              const word = cleanToken(selectedText) || selectedText;
               if (translationText && translationText !== TRANSLATION_CONFIG.ERRORS.TRANSLATION_ERROR) {
-                onSelectionTranslated?.(selectedText, translationText, 'selection');
+                onSelectionTranslated?.(word, translationText, 'selection', getSentence?.(tokenRange.start) || undefined);
               }
-            }
-            // Save to vocabulary (fire-and-forget — does not block reading)
-            const vocabTranslation = result.fallbackTranslation ||
-              result.definitions.map(d => d.text).join(', ') || '';
-            if (vocabTranslation && vocabTranslation !== 'Translation error') {
-              saveVocab(selectedText, vocabTranslation, sourceLang, targetLang);
             }
           } catch (error) {
             console.error('Error translating selection:', error);
@@ -170,7 +169,7 @@ export default function SelectionTranslationPopup({
         clearTimeout(debounceTimer);
       }
     };
-  }, [sourceLang, targetLang, translationMode, isInputMode, scopeSelector, onTranslated, onSelectionTranslated]);
+  }, [sourceLang, targetLang, translationMode, isInputMode, scopeSelector, onTranslated, onSelectionTranslated, getSentence]);
 
   if (!showSubtitlePopup) return null;
 

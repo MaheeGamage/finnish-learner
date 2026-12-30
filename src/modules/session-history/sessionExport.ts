@@ -15,6 +15,7 @@ export function aggregateTranslations(events: TranslationEvent[]): AggregatedTra
     if (existing) {
       existing.count += 1;
       existing.lastTranslatedAt = event.timestamp;
+      existing.sentence ??= event.sentence;
       // Prefer selection as the stored type when it occurs, because a selection
       // represents a more deliberate translation request than a hover.
       if (event.type === 'selection') {
@@ -25,6 +26,7 @@ export function aggregateTranslations(events: TranslationEvent[]): AggregatedTra
         word: event.word,
         translation: event.translation,
         type: event.type,
+        sentence: event.sentence,
         count: 1,
         firstTranslatedAt: event.timestamp,
         lastTranslatedAt: event.timestamp,
