@@ -38,6 +38,7 @@ translation and linguistic context as you read.
 - [[task-023_reusable-reader-and-quiz-parts]] — in-review
 - [[task-024_feed-first-version]] — in-review
 - [[task-026_word-quizzes-from-sheet]] — in-review
+- [[task-027_story-from-the-sheet]] — in-review
 
 ## Output locations
 

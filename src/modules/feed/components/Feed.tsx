@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
 import type { Post } from '@/modules/content';
@@ -18,19 +18,25 @@ export default function Feed({ posts }: { posts: Post[] }) {
   const { lookup, toggle, close } = useWordLookup('fi', 'en', feed.addLookedUp);
   const { View } = LAYOUT_VIEWS[feed.layout];
 
-  // A new batch starts at the top, with no word left open.
-  const shownBatch = useRef(feed.batchNumber);
-  useEffect(() => {
-    if (shownBatch.current === feed.batchNumber) return;
-    shownBatch.current = feed.batchNumber;
-    close();
-    window.scrollTo(0, 0);
-  }, [feed.batchNumber, close]);
+  // A new set starts with no word left open.
+  useEffect(() => close(), [feed.setId, close]);
+
+  if (feed.setId === null) {
+    return (
+      <p className="mx-auto max-w-xl animate-pulse py-24 text-center text-gray-600" role="status">
+        Finding your place…
+      </p>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Choice label="Level" options={LEVELS} value={feed.level} onChange={(level) => feed.changeLevel(level)} />
+        {feed.part ? (
+          <h2 className="min-w-0 flex-1 text-lg font-semibold text-gray-900">{feed.part.title || 'My story'}</h2>
+        ) : (
+          <Choice label="Level" options={LEVELS} value={feed.level} onChange={(level) => feed.changeLevel(level)} />
+        )}
         <div className="flex items-center gap-1">
           <Choice
             label="Layout"
@@ -45,6 +51,12 @@ export default function Feed({ posts }: { posts: Post[] }) {
         </div>
       </div>
 
+      {feed.caughtUp && (
+        <p className="mb-4 rounded-2xl bg-indigo-50 px-5 py-3 text-gray-800">
+          You’ve read all of your story. New parts in your sheet show up here first.
+        </p>
+      )}
+
       {feed.isEmpty ? (
         <div className="py-16 text-center">
           <p className="text-lg text-gray-800">You’ve read every post in your feed.</p>
@@ -58,8 +70,10 @@ export default function Feed({ posts }: { posts: Post[] }) {
         </div>
       ) : (
         <View
-          key={feed.batchNumber}
+          key={feed.setId}
           cards={feed.cards}
+          startAt={feed.startAt}
+          onReach={feed.reach}
           renderCard={(card) => <FeedCardView card={card} feed={feed} lookup={lookup} onWordTap={toggle} />}
         />
       )}

@@ -10,9 +10,12 @@ const SENTENCE_BREAK = /(?<=[^\d\s][.!?][”"’)]*)[ \t]+/;
 export const splitSentences = (text: string): string[] =>
   text.split('\n').flatMap((line) => line.trim().split(SENTENCE_BREAK)).filter(Boolean);
 
+/** A line that is all in brackets, like a translator's note. It only makes sense whole. */
+const IN_BRACKETS = /^\(.*\)$/;
+
 /**
  * Cuts a long text into parts of at most `maxWords`, only between sentences or lines and never
- * inside one. A single longer sentence stays whole. Line breaks are kept, so dialogue still reads
+ * inside one. A single longer sentence, or a line in brackets, stays whole. Line breaks are kept, so dialogue still reads
  * as dialogue. A blank line marks a new section, which starts a new part once the current one is at
  * least half full: better a shorter part than one that runs into the next story.
  */
@@ -22,7 +25,7 @@ export function splitText(text: string, maxWords: number = MAX_POST_WORDS): stri
       .split('\n')
       .filter((line) => countWords(line) > 0)
       .flatMap((line, l) =>
-        splitSentences(line).map((sentence, s) => ({
+        (IN_BRACKETS.test(line.trim()) ? [line.trim()] : splitSentences(line)).map((sentence, s) => ({
           sentence,
           glue: s > 0 ? ' ' : '\n',
           startsSection: l === 0 && s === 0,

@@ -1,10 +1,11 @@
 'use client';
 
-import { TappableText, type WordLookup } from '@/modules/reader';
+import { TappableText, type WordLookup, type WordTap } from '@/modules/reader';
 import { WordQuestionView } from '@/modules/vocab-test';
 import type { Feed } from '../hooks/useFeed';
 import type { FeedCard } from '../types';
 import PostCardView from './PostCardView';
+import StoryCardView from './StoryCardView';
 import CheckCardView from './CheckCardView';
 import FinishCardView from './FinishCardView';
 import NoticeCardView from './NoticeCardView';
@@ -14,7 +15,7 @@ interface Props {
   card: FeedCard;
   feed: Feed;
   lookup: WordLookup | null;
-  onWordTap: (textId: string, tokenIndex: number, word: string) => void;
+  onWordTap: (tap: WordTap) => void;
 }
 
 /** Connects each kind of card to its view. The views themselves know nothing about the feed. */
@@ -30,14 +31,16 @@ export default function FeedCardView({ card, feed, lookup, onWordTap }: Props) {
           onRate={(by) => feed.ratePost(card.post, by)}
         />
       );
+    case 'story':
+      return <StoryCardView piece={card.piece} lookup={lookup} onWordTap={onWordTap} />;
     case 'check':
       return (
         <CheckCardView
           id={card.id}
-          about={card.post.author}
+          about={card.about}
           check={card.check}
           chosen={feed.answers[card.id]}
-          onAnswer={(option) => feed.answer(card.id, card.post.id, option)}
+          onAnswer={(option) => feed.answer(card.id, option, card.postId)}
           lookup={lookup}
           onWordTap={onWordTap}
         />
@@ -50,7 +53,7 @@ export default function FeedCardView({ card, feed, lookup, onWordTap }: Props) {
             <WordQuestionView
               question={question}
               given={feed.answers[id]}
-              onAnswer={(given) => feed.answerQuestion(id, postId, question, given)}
+              onAnswer={(given) => feed.answerQuestion(id, question, given, postId)}
               renderSentence={(sentence) => (
                 <TappableText id={id} text={sentence} lookup={lookup} onWordTap={onWordTap} />
               )}
@@ -64,17 +67,10 @@ export default function FeedCardView({ card, feed, lookup, onWordTap }: Props) {
       );
     }
     case 'notice':
-      return <NoticeCardView reason={card.reason} onRetry={feed.reloadQuestions} />;
+      return <NoticeCardView reason={card.reason} onRetry={feed.retry} />;
     case 'finish':
       return (
-        <FinishCardView
-          score={feed.score}
-          missed={feed.missed}
-          lookedUp={feed.lookedUp}
-          level={feed.level}
-          nextLevel={feed.nextLevel}
-          onMore={feed.nextBatch}
-        />
+        <FinishCardView finish={feed.finish} score={feed.score} missed={feed.missed} lookedUp={feed.lookedUp} />
       );
   }
 }

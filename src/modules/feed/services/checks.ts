@@ -1,6 +1,6 @@
 // Relative .ts paths, not the `@/` barrels: Node's test runner can't resolve the alias, and the
 // content barrel pulls in `fs`.
-import type { Post } from '../../content/posts/types.ts';
+import type { Post, PostQuestion } from '../../content/posts/types.ts';
 import type { Check } from '../types.ts';
 
 export const GAP = '_____';
@@ -57,9 +57,14 @@ function gapCheck(post: Post, pool: Post[]): Check | null {
   };
 }
 
+/** A written question, with its options in an order that is the same on every render and visit. */
+export const checkFrom = ({ prompt, lang, options }: PostQuestion, seed: string): Check => ({
+  prompt,
+  promptLang: lang,
+  options: shuffled(options, seed),
+  answer: options[0],
+});
+
 /** The post's own question if it has one, otherwise a fill-the-gap check. Null if neither works. */
-export function buildCheck(post: Post, pool: Post[]): Check | null {
-  if (!post.question) return gapCheck(post, pool);
-  const { prompt, lang, options } = post.question;
-  return { prompt, promptLang: lang, options: shuffled(options, post.id), answer: options[0] };
-}
+export const buildCheck = (post: Post, pool: Post[]): Check | null =>
+  post.question ? checkFrom(post.question, post.id) : gapCheck(post, pool);

@@ -1,27 +1,27 @@
 'use client';
 
-import { TappableText, type WordLookup } from '@/modules/reader';
+import { TappableText, type WordLookup, type WordTap } from '@/modules/reader';
 import { AnswerOptions } from '@/modules/vocab-test';
 import type { Check } from '../types';
 import Card from './Card';
 
 interface Props {
   id: string;
-  /** Whose post the question is about. */
+  /** The post's author, or the story. */
   about: string;
   check: Check;
   /** The chosen option, once answered. */
   chosen?: string;
   onAnswer: (option: string) => void;
   lookup: WordLookup | null;
-  onWordTap: (textId: string, tokenIndex: number, word: string) => void;
+  onWordTap: (tap: WordTap) => void;
 }
 
 export default function CheckCardView({ id, about, check, chosen, onAnswer, lookup, onWordTap }: Props) {
   const promptClass = 'text-lg font-semibold text-gray-900';
   return (
     <Card>
-      <p className="mb-2 text-sm text-gray-600">About the post · {about}</p>
+      <p className="mb-2 text-sm text-gray-600">About the text · {about}</p>
       {check.promptLang === 'fi' ? (
         <TappableText id={`${id}:prompt`} text={check.prompt} lookup={lookup} onWordTap={onWordTap} className={promptClass} />
       ) : (

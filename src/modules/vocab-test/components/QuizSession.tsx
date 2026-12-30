@@ -128,7 +128,7 @@ export default function QuizSession() {
         <p className="text-2xl">🎉</p>
         <p className="mt-2 text-gray-700">Nothing to review right now.</p>
         <p className="mt-1 text-sm text-gray-500">Save more words while reading, or check back later.</p>
-        <Link href="/" className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+        <Link href="/read" className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
           Back to reading
         </Link>
       </Centered>
@@ -144,7 +144,7 @@ export default function QuizSession() {
           <button onClick={load} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
             New session
           </button>
-          <Link href="/" className="rounded-xl px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+          <Link href="/read" className="rounded-xl px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
             Back to reading
           </Link>
         </div>

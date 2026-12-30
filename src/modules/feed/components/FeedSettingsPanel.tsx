@@ -3,7 +3,7 @@
 import { setUserOverride, useClientConfig } from '@/config/config.client';
 import type { PostKind } from '@/modules/content';
 import { QUESTION_KINDS, type QuestionKind } from '@/modules/vocab-test';
-import { FREQUENCIES, LAYOUTS, SET_SIZES, WORDS_PER_POST, type FeedPreferences, type Frequency } from '../preferences';
+import { FREQUENCIES, LAYOUTS, SET_SIZES, WORDS_PER_PART, WORDS_PER_POST, type FeedPreferences, type Frequency } from '../preferences';
 // Not the content barrel: it also exports file readers, which can't be bundled for the browser.
 import { POST_KINDS } from '../../content/posts/types';
 import Choice from './Choice';
@@ -32,10 +32,30 @@ export default function FeedSettingsPanel() {
 
   return (
     <div className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white px-5 shadow-sm sm:px-6">
-      <Row title="Posts in a set">
+      <Row title="My story" hint="Opens the feed with the next part of the story in your sheet’s “Feed” tab.">
+        <Choice
+          label="My story"
+          options={['first', 'off'] as const}
+          value={preferences.story ? 'first' : 'off'}
+          onChange={(v) => save({ story: v === 'first' })}
+          labelOf={(v) => (v === 'first' ? 'First' : 'Off')}
+        />
+      </Row>
+      {preferences.story && (
+        <Row title="My words after a story part" hint="Questions made from the words in your sheet.">
+          <Choice
+            label="Questions about my words after a story part"
+            options={WORDS_PER_PART}
+            value={preferences.wordsPerPart}
+            onChange={(wordsPerPart) => save({ wordsPerPart })}
+            labelOf={(v) => (v === 0 ? 'None' : String(v))}
+          />
+        </Row>
+      )}
+      <Row title="Posts in a set" hint="Short posts, for when there is no story part to read.">
         <Choice label="Posts in a set" options={SET_SIZES} value={preferences.setSize} onChange={(setSize) => save({ setSize })} />
       </Row>
-      <Row title="My words" hint="Questions after each post, made from the words in your sheet. Needs sign-in.">
+      <Row title="My words after a post" hint="Questions made from the words in your sheet. Needs sign-in.">
         <Choice
           label="Questions about my words after each post"
           options={WORDS_PER_POST}
@@ -44,7 +64,7 @@ export default function FeedSettingsPanel() {
           labelOf={(v) => (v === 0 ? 'None' : String(v))}
         />
       </Row>
-      {preferences.wordsPerPost > 0 && (
+      {(preferences.wordsPerPost > 0 || (preferences.story && preferences.wordsPerPart > 0)) && (
         <Row title="Kinds of question" hint="New words get easier ones, words you know well harder ones. Keep at least one.">
           <Checklist
             options={QUESTION_KINDS}
@@ -84,7 +104,7 @@ export default function FeedSettingsPanel() {
           labelOf={(v) => LAYOUT_VIEWS[v].label}
         />
       </Row>
-      <Row title="What to read" hint="Keep at least one.">
+      <Row title="Which posts" hint="Keep at least one.">
         <Checklist
           options={POST_KINDS}
           value={preferences.kinds}

@@ -1,23 +1,25 @@
 // In-memory stand-in for Google sign-in and one Google Sheet, holding cells as rows of values.
+// `rows` is the tab with the words, `tabs` holds any others by name.
 
-/** @type {{ signedIn: boolean, id: string, title: string, rows: (string | number)[][] }} */
-export const google = { signedIn: true, id: '', title: 'Vocabulary', rows: [] };
+/** @type {{ signedIn: boolean, id: string, title: string, rows: (string | number)[][], tabs: Record<string, (string | number)[][]> }} */
+export const google = { signedIn: true, id: '', title: 'Vocabulary', rows: [], tabs: {} };
 
 export const auth = async () => (google.signedIn ? { accessToken: 'fake' } : null);
 
 /** Splits `'Tab'!B3` or `'Tab'!A2:Z` into the zero-based cell where it starts. */
 function startCell(range) {
   const [, tab, cell] = range.match(/^'(.+)'!(.+)$/);
-  if (tab !== google.title) throw new Error(`No tab named ${tab}`);
+  const rows = tab === google.title ? google.rows : google.tabs[tab];
+  if (!rows) throw new Error(`No tab named ${tab}`);
   const [, letters = 'A', row] = cell.split(':')[0].match(/^([A-Z]+)?(\d+)$/);
   const column = [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
-  return { row: Number(row) - 1, column };
+  return { rows, row: Number(row) - 1, column };
 }
 
 function write(range, values) {
   const start = startCell(range);
   values.forEach((cells, r) => {
-    const row = (google.rows[start.row + r] ??= []);
+    const row = (start.rows[start.row + r] ??= []);
     cells.forEach((value, c) => {
       row[start.column + c] = value;
     });
@@ -32,15 +34,17 @@ export const getSheetsClient = async () => ({
   spreadsheets: {
     get: async (request) => {
       checkId(request);
-      return { data: { sheets: [{ properties: { title: google.title } }] } };
+      // Tabs in `tabs` come first, as they could in a real sheet.
+      const titles = [...Object.keys(google.tabs), google.title];
+      return { data: { sheets: titles.map((title) => ({ properties: { title } })) } };
     },
     values: {
       get: async (request) => {
         checkId(request);
-        const { row } = startCell(request.range);
+        const { rows, row } = startCell(request.range);
         const isOneRow = request.range.endsWith('1:1');
         // Sparse cells become empty strings, as Google returns them.
-        const values = google.rows
+        const values = rows
           .slice(row, isOneRow ? row + 1 : undefined)
           .map((cells) => Array.from(cells, (value) => value ?? ''));
         return { data: { values } };

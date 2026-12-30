@@ -6,14 +6,15 @@ A personal Finnish learning app — read Finnish text with interactive word-by-w
 
 ## Features
 
-- **Feed**: short posts at your level (`/feed`), each followed by questions about words from your own sheet. Tap a word for its meaning. Settings lets you adjust the rest
-- **Hover translation** — hover over any word to see its translation in a tooltip
-- **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
-- **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)
-- **Paste your own text** — or type anything directly into the input area
-- **Open text from a link** — `/#text=...` opens the reader with that text, no pasting
-- **Four translation modes** — Hover & Selection / Hover Only / Selection Only / Off
-- **Session persistence** — the app restores your text and mode on refresh
+- **Feed**: the first page. Carries on with your story from your Google Sheet, on any device, or shows short posts at your level. Each is followed by questions, also about your own words. See [docs/story-feed.md](docs/story-feed.md)
+- **Reader** (`/read`): translate any text while you read it:
+  - **Hover translation** — hover over any word to see its translation in a tooltip
+  - **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
+  - **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)
+  - **Paste your own text** — or type anything directly into the input area
+  - **Open text from a link** — `/#text=...` opens the reader with that text, no pasting
+  - **Four translation modes** — Hover & Selection / Hover Only / Selection Only / Off
+  - **Session persistence** — the app restores your text and mode on refresh
 
 ---
 
@@ -49,7 +50,9 @@ Other users get the `stable` branch, not `main`. See [docs/releasing.md](docs/re
 
 ---
 
-## How to Use
+## How to Use the Reader
+
+Open **Read** in the top bar.
 
 1. **Input mode** — paste Finnish text into the textarea, or click **"Select Content"** to browse the library
 2. Click **"Start Learning"** to enter learning mode

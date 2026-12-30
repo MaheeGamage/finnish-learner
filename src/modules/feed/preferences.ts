@@ -19,7 +19,14 @@ export type SetSize = (typeof SET_SIZES)[number];
 export const WORDS_PER_POST = [0, 1, 2, 3] as const;
 export type WordsPerPost = (typeof WORDS_PER_POST)[number];
 
+/** Questions about the reader's own words at the end of a story part. */
+export const WORDS_PER_PART = [0, 3, 5, 10] as const;
+export type WordsPerPart = (typeof WORDS_PER_PART)[number];
+
 export interface FeedPreferences {
+  /** Open with the story from the reader's sheet, when there is a part to read. */
+  story: boolean;
+  wordsPerPart: WordsPerPart;
   layout: Layout;
   /** Posts in one set, before the finish line. */
   setSize: SetSize;
@@ -36,6 +43,8 @@ export interface FeedPreferences {
 }
 
 export const DEFAULT_PREFERENCES: FeedPreferences = {
+  story: true,
+  wordsPerPart: 5,
   layout: 'scroll',
   setSize: 5,
   wordsPerPost: 2,
@@ -60,6 +69,8 @@ export function parsePreferences(raw: unknown): FeedPreferences | null {
   const data = raw as Partial<Record<keyof FeedPreferences, unknown>>;
   const d = DEFAULT_PREFERENCES;
   return {
+    story: typeof data.story === 'boolean' ? data.story : d.story,
+    wordsPerPart: WORDS_PER_PART.find((v) => v === data.wordsPerPart) ?? d.wordsPerPart,
     layout: LAYOUTS.find((v) => v === data.layout) ?? d.layout,
     setSize: SET_SIZES.find((v) => v === data.setSize) ?? d.setSize,
     wordsPerPost: WORDS_PER_POST.find((v) => v === data.wordsPerPost) ?? d.wordsPerPost,

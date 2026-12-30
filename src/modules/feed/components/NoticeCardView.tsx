@@ -16,7 +16,7 @@ const NOTICE: Record<NoQuestions, { title: string; hint: string; retry?: string 
   error: { title: 'Couldn’t get the words from your sheet', hint: 'Your posts still work.', retry: 'Try again' },
   empty: {
     title: 'No words to practise right now',
-    hint: 'Your words come back when they are due. Words you look up while reading are added too.',
+    hint: 'Your words come back when they are due. To learn new ones, look them up and add them at the end.',
   },
 };
 

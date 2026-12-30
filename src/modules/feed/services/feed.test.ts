@@ -4,8 +4,10 @@ import { buildCheck, GAP } from './checks.ts';
 import { adaptLevel } from './adaptLevel.ts';
 import { DEFAULT_PREFERENCES, parsePreferences } from '../preferences.ts';
 import { buildCards, pickPosts, repickAfter, shiftLevel } from './batch.ts';
+import { buildPartCards, resumeAt } from './partCards.ts';
 import { DEFAULT_PROGRESS, parseProgress } from '../storage.ts';
 import type { Level, Post } from '../../content/posts/types.ts';
+import type { StoryPart } from '../../story/types.ts';
 import type { WordQuestion } from '../../vocab-test/questions/types.ts';
 import type { WordQuiz } from '../types.ts';
 
@@ -114,4 +116,33 @@ test('stored progress survives bad data field by field', () => {
   assert.deepEqual(parseProgress('{oops'), DEFAULT_PROGRESS);
   assert.deepEqual(parseProgress('{"level":"A2","done":["a",3]}'), { level: 'A2', done: ['a'] });
   assert.deepEqual(parseProgress('{"level":"C9","done":["a"]}'), { level: 'A1', done: ['a'] });
+});
+
+const storyPart = (text: string, place = 0): StoryPart => ({ rowNumber: 5, story: 'Metsä', title: 'Osa 1', text, place, done: false });
+const STORY = `${'Matti kävelee metsässä koko päivän. '.repeat(16)}
+? Missä Matti kävelee? | metsässä | kotona
+Sitten hän nukkuu.`;
+
+test('a story part is cut into short cards, each question after its text, own words last', () => {
+  const cards = buildPartCards(storyPart(STORY), { status: 'ready', questions: [question] }, 5);
+  assert.equal(ids(cards), 'part:5:1 part:5:2 check:5:1 part:5:3 question:0 finish');
+  const badges = cards.flatMap((card) => (card.kind === 'story' ? [card.piece.badge] : []));
+  assert.deepEqual(badges, ['1 of 3', '2 of 3', '3 of 3']);
+});
+
+test('a note in brackets is never cut in two', () => {
+  const note = '(He is lost. Nobody knows. It gets dark!)';
+  const cards = buildPartCards(storyPart(`${'Matti kävelee metsässä nyt. '.repeat(11)}\n${note}`), { status: 'off' }, 0);
+  assert.ok(cards.some((card) => card.kind === 'story' && card.piece.text.split('\n').includes(note)));
+});
+
+test('a part opens at the card reached last time', () => {
+  const at = (place: number) => {
+    const part = storyPart(STORY, place);
+    return resumeAt(part, buildPartCards(part, { status: 'off' }, 0));
+  };
+  assert.equal(at(0), undefined);
+  assert.equal(at(1), undefined);
+  assert.equal(at(2), 'part:5:2');
+  assert.equal(at(9), 'part:5:3', 'the text became shorter since');
 });

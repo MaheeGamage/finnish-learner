@@ -13,7 +13,7 @@ export { default as WordQuestionView } from './components/WordQuestionView';
 export { default as AnswerOptions } from './components/AnswerOptions';
 export { judgeAnswer, OUTCOME_GRADE } from './questions/judgeAnswer';
 export type { Outcome } from './questions/judgeAnswer';
-export { QUESTION_KINDS } from './questions/types';
+export { GAP, QUESTION_KINDS } from './questions/types';
 export type { QuestionKind, WordQuestion } from './questions/types';
 export type {
   Status,

@@ -69,7 +69,8 @@ The app has **two modes**:
 ```
 Browser (Next.js SSR + Client Components)
 │
-├── src/app/page.tsx              ← Root page, manages all state
+├── src/app/page.tsx              ← First page: the feed (src/modules/feed, src/modules/story)
+├── src/app/read/page.tsx         ← The reader, manages all its state
 │   ├── ContentSelector           ← Library browser (fetches /api/content)
 │   ├── TranslatableWord[]        ← One per word token in learning mode
 │   └── SelectionTranslationPopup ← Bottom popup for selected text
@@ -79,7 +80,7 @@ Browser (Next.js SSR + Client Components)
 └── public/content/finnish/*.md  ← Finnish reading content (Markdown + frontmatter)
 ```
 
-**State lives entirely in `page.tsx`** — no Redux, no Zustand, no Context. Props are drilled down. This is intentional for simplicity.
+**The reader's state lives entirely in `read/page.tsx`**, and the feed's in `src/modules/feed/hooks/` — no Redux, no Zustand, no Context. Props are drilled down. This is intentional for simplicity.
 
 **Persistence** uses `localStorage` keys:
 - `finnish_learning_input_text` — the raw text (preserves whitespace exactly)
@@ -152,6 +153,7 @@ Text is split with `/(\s+)/g` — whitespace tokens are rendered as plain `<span
 ### 4.8 Opening Text from a Link
 
 - `/#text=<encoded text>` (or `/?text=`, short texts only) opens the text directly in learning mode. Parsed in `src/modules/reader/textFromUrl.ts`.
+- The first page passes such links on to the reader at `/read`.
 - It replaces the saved text and session, then is removed from the address bar. Opening the link of the text already being read keeps the session.
 
 ---
@@ -172,7 +174,8 @@ Text is split with `/(\s+)/g` — whitespace tokens are rendered as plain `<span
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx                ← Root layout, global font (Geist)
-│   │   ├── page.tsx                  ← Main page — all app state lives here
+│   │   ├── page.tsx                  ← First page: the feed
+│   │   ├── read/page.tsx             ← The reader — all its state lives here
 │   │   ├── globals.css               ← Global styles + Tailwind base
 │   │   └── api/content/route.ts      ← Content API (GET /api/content)
 │   ├── components/
@@ -223,7 +226,7 @@ User clicks "Select Content"
   → setShowContentSelector(true) → render ContentSelector
   → useEffect → GET /api/content → list of metadata
   → User clicks item → GET /api/content?id=<id>
-  → onContentSelect(content) → setText(content) in page.tsx
+  → onContentSelect(content) → setText(content) in read/page.tsx
   → handleSubmit() → setShowInput(false) → learning mode
 ```
 
@@ -266,7 +269,7 @@ Content files are auto-discovered from `public/content/finnish/*.md` — no code
 | Translation cached in component state only, not globally | Simple; vocabulary set per session is small enough |
 | `localStorage` for persistence, not cookies or db | Personal tool with no backend |
 | Content stored as static Markdown files | Easy to author, no CMS needed, git-friendly |
-| All state in `page.tsx` (no Context/Redux) | App is small enough that prop drilling is fine |
+| All reader state in `read/page.tsx` (no Context/Redux) | App is small enough that prop drilling is fine |
 | `gray-matter` for frontmatter parsing | Industry standard, lightweight |
 | Split on `/(\s+)/g` | Preserves multi-space and newline formatting from source content |
 

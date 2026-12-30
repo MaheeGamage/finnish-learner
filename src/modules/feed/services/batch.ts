@@ -39,7 +39,7 @@ export function repickAfter(
 }
 
 /** The questions about the reader's words that follow the `index`th post. */
-function questionCards(quiz: WordQuiz, postId: string, index: number, perPost: number): FeedCard[] {
+export function questionCards(quiz: WordQuiz, postId: string | undefined, index: number, perPost: number): FeedCard[] {
   if (quiz.status === 'none') return index === 0 ? [{ kind: 'notice', id: 'notice', reason: quiz.reason }] : [];
   if (quiz.status === 'off') return [];
   return Array.from({ length: perPost }, (_, i) => index * perPost + i).flatMap((slot) => {
@@ -60,7 +60,7 @@ export function buildCards(
   batch.forEach((post, i) => {
     cards.push({ kind: 'post', id: post.id, post });
     const check = isTurn(rhythm.postChecks, i + 1) ? checkFor(post) : null;
-    if (check) cards.push({ kind: 'check', id: `check:${post.id}`, post, check });
+    if (check) cards.push({ kind: 'check', id: `check:${post.id}`, postId: post.id, about: post.author, check });
     cards.push(...questionCards(quiz, post.id, i, rhythm.wordsPerPost));
   });
   cards.push({ kind: 'finish', id: 'finish' });

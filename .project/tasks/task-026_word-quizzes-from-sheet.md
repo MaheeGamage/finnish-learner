@@ -29,5 +29,5 @@ Mahee has used it with their own sheet and said what to keep, change or drop.
   - Questions about the post itself are off by default, but still in Settings. The automatic level
     needs them, so it is off with them.
   - The flashcards (Again, Hard, Good, Easy) are gone from the feed. The Test page keeps them.
-- 2026-12-29: Missing-word questions need the word in the text exactly as in the sheet. When Read saves
-  base forms (PR 34), `mennä` will not match "menimme", so these get rarer. Matching by base form would fix it [ai].
+- 2026-12-29: Missing-word questions need the word in the text exactly as in the sheet. Read now saves
+  base forms (PR 34), so `mennä` will not match "menimme" and these are rarer. Matching by base form would fix it [ai].
