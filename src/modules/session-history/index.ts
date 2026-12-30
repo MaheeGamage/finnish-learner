@@ -5,6 +5,8 @@
  */
 
 export { default as SessionSummary } from './components/SessionSummary';
+export { default as AddButton } from './components/AddButton';
+export { useAddWords } from './hooks/useAddWords';
 export { aggregateTranslations, buildExport, SESSION_CONTENT_SNIPPET_LENGTH } from './sessionExport';
 export {
     saveSessionTranslations,
