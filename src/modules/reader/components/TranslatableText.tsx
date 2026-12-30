@@ -1,10 +1,11 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import TranslatableWord from './TranslatableWord';
 import SelectionTranslationPopup from './SelectionTranslationPopup';
 import { BACKGROUND_COLORS, TranslationMode } from '../config/readerConfig';
 import type { LastTranslatedRange } from '../storage';
+import { sentenceAt } from '../textUtils';
 import { useMorphology } from '@/modules/morphology';
 
 interface TranslatableTextProps {
@@ -18,7 +19,7 @@ interface TranslatableTextProps {
     /** Notified with the token range whenever a word/selection is translated (e.g. to persist + highlight). */
     onTranslatedRange?: (range: LastTranslatedRange) => void;
     /** Notified of each translated word/selection (e.g. session history). */
-    onWordTranslated?: (word: string, translation: string, type: 'hover' | 'selection') => void;
+    onWordTranslated?: (word: string, translation: string, type: 'hover' | 'selection', sentence?: string) => void;
     /** Extra classes on the wrapping element. */
     className?: string;
 }
@@ -47,13 +48,13 @@ export default function TranslatableText({
     const analyse = useMorphology(sourceLang);
 
     // Split text preserving newlines and multiple spaces (separators kept as their own tokens).
-    const tokens = text
-        .split(/(\s+)/g)
-        .map((part, index) => ({
-            content: part,
-            isWhitespace: /^\s+$/.test(part),
-            key: index,
-        }));
+    const parts = useMemo(() => text.split(/(\s+)/g), [text]);
+    const tokens = parts.map((part, index) => ({
+        content: part,
+        isWhitespace: /^\s+$/.test(part),
+        key: index,
+    }));
+    const getSentence = useCallback((tokenIndex: number) => sentenceAt(parts, tokenIndex), [parts]);
 
     return (
         <>
@@ -83,6 +84,7 @@ export default function TranslatableText({
                             isActive={activeWordIndex === key}
                             isLastTranslated={isLastTranslated}
                             translationMode={translationMode}
+                            getSentence={getSentence}
                             analyse={analyse}
                         />
                     );
@@ -98,6 +100,7 @@ export default function TranslatableText({
                 scopeSelector={`[data-translatable-text="${scopeId}"]`}
                 onTranslated={(range) => onTranslatedRange?.(range)}
                 onSelectionTranslated={onWordTranslated}
+                getSentence={getSentence}
             />
         </>
     );

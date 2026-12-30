@@ -1,44 +1,62 @@
 import { getVocabSheetId } from './sheetSettings';
 import { getClientConfig } from '@/config/config.client';
-import { notify } from '@/modules/notifications';
 
 const SHEET_ID_HEADER = 'x-vocab-sheet-id';
 
-// One coalescing key for all save failures, so a burst (one per word) shows a single
-// non-blocking notice rather than spamming the reader.
-const SAVE_FAIL_KEY = 'vocab-save-failed';
+/** What became of a save. All but the first two mean the word is not in the sheet. */
+export type SaveStatus = 'saved' | 'exists' | 'disabled' | 'no-sheet' | 'signed-out' | 'failed';
 
-function notifySaveFailed(word: string) {
-  notify({
-    variant: 'error',
-    message: `Couldn't save “${word}” to your sheet`,
-    dedupeKey: SAVE_FAIL_KEY,
-  });
+/** Why the sheet can't be used right now, or null when it can. */
+function getBlocker(): 'disabled' | 'no-sheet' | null {
+  // Safe as a sync read: `ConfigGate` resolves the kill-switch before any reader UI can call this.
+  if (!getClientConfig().VOCAB_SAVING_ENABLED) return 'disabled';
+  return getVocabSheetId() ? null : 'no-sheet';
 }
 
-export async function saveVocab(
+// Saves run one at a time: the server reads the sheet to find the next free row, so two at once
+// could pick the same row, or add the same word twice.
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Adds a word to the user's sheet. Never throws: the caller shows the returned status. */
+export function saveVocab(
   word: string,
   translation: string,
   sourceLang: string,
   targetLang: string,
-): Promise<void> {
-  // Safe as a sync read: `ConfigGate` resolves the kill-switch before any reader UI can call this.
-  if (!getClientConfig().VOCAB_SAVING_ENABLED) return;
+  example?: string,
+): Promise<SaveStatus> {
+  const result = queue.then(() => post({ word, translation, sourceLang, targetLang, example }));
+  queue = result;
+  return result;
+}
 
-  const sheetId = getVocabSheetId();
-  // No sheet configured yet — nothing to save to. Reading is unaffected.
-  if (!sheetId) return;
+async function post(body: Record<string, string | undefined>): Promise<SaveStatus> {
+  const blocker = getBlocker();
+  if (blocker) return blocker;
   try {
     const res = await fetch('/api/vocab', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', [SHEET_ID_HEADER]: sheetId },
-      body: JSON.stringify({ word, translation, sourceLang, targetLang }),
+      headers: { 'Content-Type': 'application/json', [SHEET_ID_HEADER]: getVocabSheetId() ?? '' },
+      body: JSON.stringify(body),
     });
-    // A bad/disconnected sheet (502), expired token (401), etc. — surface it instead
-    // of failing silently. Success stays silent so reading isn't interrupted.
-    if (!res.ok) notifySaveFailed(word);
+    if (res.status === 401) return 'signed-out';
+    if (!res.ok) return 'failed';
+    const data = (await res.json()) as { status?: SaveStatus };
+    return data.status ?? 'failed';
   } catch {
-    // Network error — still fire-and-forget for the reading flow, but let the user know.
-    notifySaveFailed(word);
+    return 'failed';
+  }
+}
+
+/** Lowercase words already in the user's sheet. Empty when the sheet can't be read. */
+export async function fetchSavedWords(): Promise<Set<string>> {
+  if (getBlocker()) return new Set();
+  try {
+    const res = await fetch('/api/vocab', { headers: { [SHEET_ID_HEADER]: getVocabSheetId() ?? '' } });
+    if (!res.ok) return new Set();
+    const { items } = (await res.json()) as { items: { word: string }[] };
+    return new Set(items.map(({ word }) => word.trim().toLowerCase()));
+  } catch {
+    return new Set();
   }
 }

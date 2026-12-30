@@ -12,6 +12,8 @@ export { default as TappableText } from './components/TappableText';
 export { useWordLookup } from './hooks/useWordLookup';
 export type { WordLookup } from './hooks/useWordLookup';
 
+export { lookupWord, meaningOf } from './lookupWord';
+
 export {
     TRANSLATION_DELAY_MS,
     TEXT_COLORS,
@@ -33,3 +35,5 @@ export {
     clearLastTranslatedRange,
 } from './storage';
 export type { LastTranslatedRange } from './storage';
+
+export { takeTextFromUrl } from './textFromUrl';

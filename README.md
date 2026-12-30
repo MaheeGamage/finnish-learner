@@ -11,6 +11,7 @@ A personal Finnish learning app — read Finnish text with interactive word-by-w
 - **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
 - **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)
 - **Paste your own text** — or type anything directly into the input area
+- **Open text from a link** — `/#text=...` opens the reader with that text, no pasting
 - **Four translation modes** — Hover & Selection / Hover Only / Selection Only / Off
 - **Session persistence** — the app restores your text and mode on refresh
 
@@ -55,6 +56,45 @@ Other users get the `stable` branch, not `main`. See [docs/releasing.md](docs/re
 3. Hover over individual words or select a phrase to see translations
 4. Use the **translation mode selector** to control how translations are triggered
 5. Click **"Clear Text"** to return to input mode
+
+---
+
+## Opening Text from a Link
+
+Put the text after `/#text=` in the address and the app opens it straight in the reader. There are two ways to write it:
+
+**Option 1: plain Finnish letters.** Shorter, and easy to write by hand or with an AI.
+
+```
+https://<your-app>/#text=Hyvää+päivää!%0A%0AMinä+olen+Mikko.
+```
+
+Only these need replacing:
+
+| In the text | In the link |
+|---|---|
+| space | `+` |
+| line break | `%0A` |
+| `&` | `%26` |
+| `+` | `%2B` |
+| `%` | `%25` |
+
+**Option 2: fully encoded.** Longer, but safer to share: some chat apps cut a link off at `ä` or `ö`. In JavaScript, use `encodeURIComponent(text)`.
+
+```
+https://<your-app>/#text=Hyv%C3%A4%C3%A4%20p%C3%A4iv%C3%A4%C3%A4!%0A%0AMin%C3%A4%20olen%20Mikko.
+```
+
+### Getting a link from an AI
+
+> Write a short Finnish story. Then give me a Markdown link to `https://<your-app>/#text=` followed by the story. Keep the Finnish letters as they are, but write each space as `+`, line break as `%0A`, `&` as `%26`, `+` as `%2B` and `%` as `%25`.
+
+For option 2, end the prompt with "URL-encode the story with `encodeURIComponent`" instead.
+
+### Good to know
+
+- The text from the link replaces the one you were reading. The address is then cleaned, so a refresh keeps your place.
+- `/?text=...` works too, but only for short texts: it is sent to the server, which limits its length and may log it.
 
 ---
 

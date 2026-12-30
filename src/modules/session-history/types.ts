@@ -4,6 +4,8 @@ export interface TranslationEvent {
   sourceLang: string;
   targetLang: string;
   type: 'hover' | 'selection';
+  /** Sentence the word was met in. Missing in sessions stored before this was recorded. */
+  sentence?: string;
   timestamp: number;
 }
 
@@ -11,6 +13,8 @@ export interface AggregatedTranslation {
   word: string;
   translation: string;
   type: 'hover' | 'selection';
+  /** Sentence the word was first met in, when known. */
+  sentence?: string;
   count: number;
   firstTranslatedAt: number;
   lastTranslatedAt: number;

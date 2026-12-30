@@ -1,9 +1,10 @@
 /**
  * session-history — public API
- * Tracks a reading session: the words looked up and the session lifecycle.
+ * Tracks a reading session: the words looked up and the session lifecycle. Its Overview is where
+ * the user picks which of those words go into their vocabulary sheet.
  */
 
-export { default as SessionSummary } from './SessionSummary';
+export { default as SessionSummary } from './components/SessionSummary';
 export { aggregateTranslations, buildExport, SESSION_CONTENT_SNIPPET_LENGTH } from './sessionExport';
 export {
     saveSessionTranslations,

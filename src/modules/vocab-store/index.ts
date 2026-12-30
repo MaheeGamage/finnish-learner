@@ -5,7 +5,8 @@
  * recordLookup / getLookups / clearLookups: legacy localStorage helpers (kept for compatibility)
  */
 
-export { saveVocab } from './saveVocab';
+export { saveVocab, fetchSavedWords } from './saveVocab';
+export type { SaveStatus } from './saveVocab';
 export {
   getVocabSheetId,
   saveVocabSheetId,
@@ -17,4 +18,4 @@ export type { SheetValidationResult } from './validateSheet';
 export { default as VocabSheetPill } from './components/VocabSheetPill';
 export { recordLookup, getLookups, clearLookups } from './vocabStorage';
 export type { VocabLookup } from './vocabStorage';
-export type { VocabRepository } from './ports/VocabRepository';
+export type { VocabRepository, RecordResult } from './ports/VocabRepository';
