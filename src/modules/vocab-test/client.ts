@@ -3,11 +3,11 @@ import { getClientConfig } from '@/config/config.client';
 import type {
   Grade,
   QuizCard,
+  QuizCardsResponse,
   QuizResultRequest,
   QuizResultResponse,
   QuizSessionResponse,
 } from './types';
-import type { TuningConfig } from './settings';
 import type { QuestionKind, WordQuestion, WordQuestionsResponse } from './questions/types';
 
 const SHEET_ID_HEADER = 'x-vocab-sheet-id';
@@ -15,22 +15,22 @@ const TUNING_HEADER = 'x-srs-tuning';
 
 // The user's saved SRS settings (task-011), sent to the API so grading/selection use them.
 // A sync read is safe here: `ConfigGate` resolves config before any UI that could start a quiz.
-const tuningHeader = (change?: Partial<TuningConfig>): string =>
-  JSON.stringify({ ...getClientConfig().SRS_TUNING, ...change });
+const tuningHeader = (): string => JSON.stringify(getClientConfig().SRS_TUNING);
 
 export type LoadFailure = 'no-sheet' | 'unauthenticated' | 'error';
 type Failed = { ok: false; reason: LoadFailure };
 
 export type QuizSessionResult = { ok: true; cards: QuizCard[] } | Failed;
+export type QuizCardsResult = ({ ok: true } & QuizCardsResponse) | Failed;
 export type WordQuestionsResult = { ok: true; questions: WordQuestion[] } | Failed;
 
 /** GETs something built from the user's connected sheet. */
-async function getFromSheet<T>(path: string, change?: Partial<TuningConfig>): Promise<{ ok: true; data: T } | Failed> {
+async function getFromSheet<T>(path: string): Promise<{ ok: true; data: T } | Failed> {
   const sheetId = getVocabSheetId();
   if (!sheetId) return { ok: false, reason: 'no-sheet' };
   try {
     const res = await fetch(path, {
-      headers: { [SHEET_ID_HEADER]: sheetId, [TUNING_HEADER]: tuningHeader(change) },
+      headers: { [SHEET_ID_HEADER]: sheetId, [TUNING_HEADER]: tuningHeader() },
     });
     if (res.status === 401) return { ok: false, reason: 'unauthenticated' };
     if (!res.ok) return { ok: false, reason: 'error' };
@@ -40,12 +40,17 @@ async function getFromSheet<T>(path: string, change?: Partial<TuningConfig>): Pr
   }
 }
 
-// Client → GET /api/quiz/session. Builds the session queue from the user's connected sheet, with the
-// number of cards from the quiz settings unless `size` is given.
-export async function fetchQuizSession(size?: number): Promise<QuizSessionResult> {
-  const change = size === undefined ? undefined : { sessionSize: size };
-  const result = await getFromSheet<QuizSessionResponse>('/api/quiz/session', change);
+// Client → GET /api/quiz/session. Builds the session queue from the user's connected sheet.
+export async function fetchQuizSession(): Promise<QuizSessionResult> {
+  const result = await getFromSheet<QuizSessionResponse>('/api/quiz/session');
   return result.ok ? { ok: true, cards: result.data.cards } : result;
+}
+
+// Client → GET /api/quiz/cards. The words named, due or not, and `due` others that are due.
+export async function fetchQuizCards(words: string[], due: number): Promise<QuizCardsResult> {
+  const query = new URLSearchParams([...words.map((word) => ['word', word]), ['due', String(due)]]);
+  const result = await getFromSheet<QuizCardsResponse>(`/api/quiz/cards?${query}`);
+  return result.ok ? { ok: true, ...result.data } : result;
 }
 
 // Client → GET /api/quiz/questions. Questions about the words that are due.

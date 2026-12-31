@@ -1,6 +1,6 @@
 import type { Post } from '@/modules/content';
 import type { TextItem } from '@/modules/sheet-feed';
-import type { LoadFailure, QuizCard, WordQuestion } from '@/modules/vocab-test';
+import type { LoadFailure, NamedCard, QuizCard, WordQuestion } from '@/modules/vocab-test';
 
 /** Why there are none of the reader's words. `empty`: nothing in the sheet is due. */
 export type NoWords = LoadFailure | 'empty';
@@ -12,7 +12,8 @@ export type Exercise = { kind: 'flashcard'; quizCard: QuizCard } | { kind: 'ques
 export type WordQuiz =
   | { status: 'off' }
   | { status: 'loading' }
-  | { status: 'ready'; exercises: Exercise[] }
+  /** `exercises` are words that are due, `named` the ones asked for by name. */
+  | { status: 'ready'; exercises: Exercise[]; named: NamedCard[] }
   | { status: 'none'; reason: NoWords };
 
 /** One question about a text, with its options already in display order. */
@@ -28,6 +29,15 @@ export interface Check {
 /** Something to read. It counts as read when the reader says so, never by scrolling past it. */
 export type TextCard = { kind: 'post'; id: string; post: Post } | { kind: 'text'; id: string; item: TextItem };
 
+/** One or more of the reader's words, to grade one after the other. */
+export interface FlashcardsCard {
+  kind: 'flashcards';
+  id: string;
+  quizCards: QuizCard[];
+  /** Words the sheet's feed names that aren't among the reader's words. */
+  missing: string[];
+}
+
 /**
  * Everything the feed can show. To add a kind: add it here, give it a view in `FeedCardView`, and
  * place it in `buildCards` or `buildSheetCards`. The layouts never look at `kind`.
@@ -36,7 +46,8 @@ export type FeedCard =
   | TextCard
   /** `source`: id of the question in the sheet, or of the post it is about. */
   | { kind: 'check'; id: string; source: string; about?: string; check: Check }
-  | ({ id: string } & Exercise)
+  | FlashcardsCard
+  | { kind: 'question'; id: string; question: WordQuestion }
   /** Holds the place of an exercise until the words have loaded. */
   | { kind: 'loading'; id: string }
   | { kind: 'notice'; id: string; reason: NoWords }

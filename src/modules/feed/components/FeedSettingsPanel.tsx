@@ -40,7 +40,6 @@ export default function FeedSettingsPanel() {
   const preferences = useClientConfig((c) => c.FEED_PREFERENCES);
   const save = (change: Partial<FeedPreferences>) =>
     setUserOverride({ FEED_PREFERENCES: { ...preferences, ...change } });
-  const practisesWords = preferences.story || preferences.wordsPerText > 0;
 
   return (
     <div className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white px-5 shadow-sm sm:px-6">
@@ -65,8 +64,8 @@ export default function FeedSettingsPanel() {
           labelOf={(v) => (v === 0 ? 'None' : String(v))}
         />
       </Row>
-      {practisesWords && (
-        <Row title="Practise my words with" hint="Flashcards are the ones from the Test page.">
+      {preferences.wordsPerText > 0 && (
+        <Row title="Practise my words with" hint="After a short post. Your own feed always has flashcards.">
           <Choice
             label="Practise my words with"
             options={PRACTICES}
@@ -76,7 +75,7 @@ export default function FeedSettingsPanel() {
           />
         </Row>
       )}
-      {practisesWords && preferences.practice === 'questions' && (
+      {preferences.wordsPerText > 0 && preferences.practice === 'questions' && (
         <Row title="Kinds of question" hint="New words get easier ones, words you know well harder ones. Keep at least one.">
           <Checklist
             options={QUESTION_KINDS}

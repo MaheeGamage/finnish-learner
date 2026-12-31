@@ -1,5 +1,5 @@
 import { getVocabSheetId } from '@/modules/vocab-store';
-import type { DoneRequest, SheetFeedResponse } from './types';
+import type { ProgressRequest, SheetFeedResponse } from './types';
 
 const SHEET_ID_HEADER = 'x-vocab-sheet-id';
 
@@ -15,13 +15,13 @@ export async function fetchSheetFeed(count: number): Promise<SheetFeedResponse |
   }
 }
 
-/** Marks an item as done, with what was answered. False when it couldn't be saved. */
-export async function saveItemDone({ rowNumber, id, answer }: DoneRequest): Promise<boolean> {
+/** Saves how far an item is. False when it couldn't be saved. */
+export async function saveItemProgress({ rowNumber, id, done, answer }: ProgressRequest): Promise<boolean> {
   try {
-    const res = await fetch('/api/feed/done', {
+    const res = await fetch('/api/feed/progress', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', [SHEET_ID_HEADER]: getVocabSheetId() ?? '' },
-      body: JSON.stringify({ rowNumber, id, answer } satisfies DoneRequest),
+      body: JSON.stringify({ rowNumber, id, done, answer } satisfies ProgressRequest),
       keepalive: true, // leaving right after tapping Done must not lose it
     });
     return res.ok;

@@ -5,7 +5,7 @@
  * Anyone, or any AI, can write it: the format is in docs/sheet-feed.md.
  */
 
-export { fetchSheetFeed, saveItemDone } from './client';
+export { fetchSheetFeed, saveItemProgress } from './client';
 export { parseText, isNote, meaningIn } from './parseText';
 export type { Meaning } from './parseText';
 export type { AnkiItem, FeedItem, ItemRef, QuizItem, SheetFeedResponse, TextItem } from './types';

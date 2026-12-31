@@ -12,6 +12,10 @@ const normalize = (text: string): string =>
 /** Each alternative in a cell: "house, home / building" → house, home, building. */
 export const alternatives = (text: string): string[] => text.split(/[,;/]/).map(normalize).filter(Boolean);
 
+/** True when `word` is what a cell says, or one of its alternatives. */
+export const isWordIn = (cell: string, word: string): boolean =>
+  normalize(cell) === normalize(word) || alternatives(cell).includes(normalize(word));
+
 const withoutArticle = (text: string): string => text.replace(/^(to|the|an?) /, '');
 
 /** True when two cells have an alternative in common, so one could pass as an answer for the other. */

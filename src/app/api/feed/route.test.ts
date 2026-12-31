@@ -7,7 +7,7 @@ import type { SheetFeedResponse } from '../../../modules/sheet-feed/types.ts';
 process.env.AUTH_GOOGLE_ID ??= 'test';
 process.env.AUTH_GOOGLE_SECRET ??= 'test';
 const { GET } = await import('./route.ts');
-const { POST } = await import('./done/route.ts');
+const { POST } = await import('./progress/route.ts');
 const { GET: getWords } = await import('../vocab/route.ts');
 
 const headers = { 'x-vocab-sheet-id': 'sheet-1' };
@@ -15,9 +15,9 @@ const open = async (query = '') => {
   const response = await GET(new Request(`http://localhost/api/feed${query}`, { headers }));
   return { status: response.status, ...((await response.json()) as SheetFeedResponse) };
 };
-const done = async (rowNumber: unknown, id: unknown, answer?: unknown) => {
-  const body = JSON.stringify({ rowNumber, id, answer });
-  return (await POST(new Request('http://localhost/api/feed/done', { method: 'POST', headers, body }))).status;
+const done = async (rowNumber: unknown, id: unknown, answer?: unknown, isDone: unknown = true) => {
+  const body = JSON.stringify({ rowNumber, id, answer, done: isDone });
+  return (await POST(new Request('http://localhost/api/feed/progress', { method: 'POST', headers, body }))).status;
 };
 
 beforeEach(() => {
@@ -101,7 +101,7 @@ test('texts, questions and places for words come in the order of the feed', asyn
   assert.deepEqual(upNext, [
     { kind: 'quiz', rowNumber: 2, id: 'q-1', prompt: 'Montako?', lang: 'fi', options: ['yksi', 'kaksi', 'kolme'] },
     { kind: 'text', rowNumber: 3, id: 'm-1', story: 'Metsä', title: 'Ensimmäinen', text: 'Yksi.' },
-    { kind: 'anki', rowNumber: 4, id: 'Anki' },
+    { kind: 'anki', rowNumber: 4, id: 'Anki', words: [], due: 1, answer: '' },
   ], 'the question with two equal options is skipped');
 });
 
@@ -116,6 +116,19 @@ test('an answer is saved next to Done, and a repeated item is marked once', asyn
   assert.equal(await done(3, 'anki', 'talo: again'), 200);
   assert.equal(google.tabs.Feed[4][2], 'talo: again');
   assert.equal(google.tabs.Feed[1][2], undefined);
+});
+
+test('flashcards left halfway go on with the words that are left', async () => {
+  google.tabs.Feed = [['Item', 'Done', 'Answer'], ['anki: talo, kissa, juna'], ['anki 3']];
+  assert.equal(await done(2, 'anki: talo, kissa, juna', 'talo: good', false), 200);
+  assert.equal(await done(3, 'anki 3', 'järvi: again, talvi: easy', false), 200);
+  assert.deepEqual(google.tabs.Feed[1].filter(Boolean), ['anki: talo, kissa, juna', 'talo: good']);
+  const { upNext } = await open();
+  assert.deepEqual(upNext.map((item) => item.kind === 'anki' && [item.words, item.due]), [[['kissa', 'juna'], 0], [[], 1]]);
+
+  assert.equal(await done(2, 'anki: talo, kissa, juna', 'talo: good, kissa: hard, juna: good'), 200);
+  assert.match(String(google.tabs.Feed[1][1]), /T/);
+  assert.equal(google.tabs.Feed[1][2], 'talo: good, kissa: hard, juna: good');
 });
 
 test('missing tabs, an empty feed and a finished story are told apart', async () => {
@@ -140,7 +153,8 @@ test('bad requests, signed-out readers and unreachable sheets are reported', asy
   for (const count of ['0', '1.5', 'all', '1000']) assert.equal((await open(`?count=${count}`)).status, 400);
   assert.equal(await done('3', 'm-2'), 400);
   assert.equal(await done(3, ''), 400);
-  assert.equal(await done(3, 'm-2', 'x'.repeat(501)), 400);
+  assert.equal(await done(3, 'm-2', 'x'.repeat(2001)), 400);
+  assert.equal(await done(3, 'm-2', 'x', 'yes'), 400);
   google.id = 'deleted';
   assert.equal((await open()).status, 502);
   google.signedIn = false;

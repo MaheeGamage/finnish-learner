@@ -32,10 +32,12 @@ export function useAddWords(met: readonly string[], sourceLang: 'en' | 'fi', tar
     };
   }, []);
 
-  const add = async (baseForm: string, sentence?: string) => {
+  /** True once the word is in the sheet. */
+  const add = async (baseForm: string, sentence?: string): Promise<boolean> => {
     const update = (status: AddStatus) => {
       setStatuses((prev) => ({ ...prev, [baseForm.toLowerCase()]: status }));
       setProblem(PROBLEM[status] ? `Couldn’t add “${baseForm}”: ${PROBLEM[status]}` : null);
+      return status === 'saved' || status === 'exists';
     };
     update('adding');
     try {
@@ -43,9 +45,9 @@ export function useAddWords(met: readonly string[], sourceLang: 'en' | 'fi', tar
       const meaning = meaningOf(await lookupWord(baseForm, sourceLang, targetLang));
       if (!meaning) return update('failed');
       const example = sentence === baseForm ? undefined : sentence;
-      update(await saveVocab(baseForm, meaning, sourceLang, targetLang, example));
+      return update(await saveVocab(baseForm, meaning, sourceLang, targetLang, example));
     } catch {
-      update('failed');
+      return update('failed');
     }
   };
 

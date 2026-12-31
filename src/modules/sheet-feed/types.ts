@@ -2,7 +2,7 @@
 export interface ItemRef {
   /** 1-based row in the `Feed` tab. */
   rowNumber: number;
-  /** What the row says: the `ID` of a text or a question, or `anki`. */
+  /** What the row says: the `ID` of a text or a question, or `anki` with what goes with it. */
   id: string;
 }
 
@@ -25,9 +25,15 @@ export interface QuizItem extends ItemRef {
   options: string[];
 }
 
-/** A place for one of the learner's own words. Which word is decided when it's shown. */
+/** A place for flashcards with the learner's own words. */
 export interface AnkiItem extends ItemRef {
   kind: 'anki';
+  /** The words the row names, less those graded before. */
+  words: string[];
+  /** How many words to pick from those that are due, when it names none. */
+  due: number;
+  /** What was graded before, when the row was left halfway. */
+  answer: string;
 }
 
 /** One row of the `Feed` tab, one card in the feed. To add a kind: give it a tab, and read it in the adapter. */
@@ -40,7 +46,9 @@ export interface SheetFeedResponse {
   caughtUp: boolean;
 }
 
-export interface DoneRequest extends ItemRef {
-  /** What was answered, for a question or a flashcard. */
+export interface ProgressRequest extends ItemRef {
+  /** False for flashcards with words left. */
+  done: boolean;
+  /** What was answered, for a question or flashcards. */
   answer?: string;
 }

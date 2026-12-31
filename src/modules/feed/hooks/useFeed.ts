@@ -10,10 +10,10 @@ import { adaptLevel } from '../services/adaptLevel';
 import { buildCards, buildSheetCards, cardIdOf, pickPosts, repickAfter, shiftLevel, sourceOf } from '../services/batch';
 import { loadProgress, saveProgress, type FeedProgress } from '../storage';
 import type { Layout } from '../preferences';
-import type { Check, FeedCard, TextCard, WordMeaning } from '../types';
+import type { Check, FeedCard, FlashcardsCard, TextCard, WordMeaning } from '../types';
 import { useLog } from './useLog';
 import { useSheetFeed } from './useSheetFeed';
-import { useWordQuiz } from './useWordQuiz';
+import { useWordQuiz, type WordRequest } from './useWordQuiz';
 
 /** What the finish card says and offers. The first action is the main one. */
 export interface Finish {
@@ -21,6 +21,9 @@ export interface Finish {
   notes: string[];
   actions: { label: string; run: () => void }[];
 }
+
+/** A word has one grade per card it comes up in. */
+const gradeKey = (cardId: string, { item }: QuizCard): string => `${cardId}:${item.rowNumber}`;
 
 /**
  * All feed state and actions, with no opinion on how it looks. A new design is a new component on
@@ -40,8 +43,8 @@ export function useFeed(allPosts: Post[]) {
   const [progress, setProgress] = useState<FeedProgress>(loadProgress);
   const [batch, setBatch] = useState(() => pickPosts(posts, progress.level, new Set(progress.done), setSize));
   const [batchNumber, setBatchNumber] = useState(0);
-  // Ids of the sheet's text cards marked as done in this set. Done posts are in `progress`.
-  const [doneTexts, setDoneTexts] = useState<ReadonlySet<string>>(new Set());
+  // Ids of the sheet's cards marked as done by hand in this set. Done posts are in `progress`.
+  const [doneCards, setDoneCards] = useState<ReadonlySet<string>>(new Set());
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, Grade>>({});
   // Set when the reader picks a level during the set: their choice then beats the automatic one.
@@ -54,10 +57,17 @@ export function useFeed(allPosts: Post[]) {
   useEffect(() => saveProgress(progress), [progress]);
 
   const setId = sheet.loading ? null : isFromSheet ? `sheet:${sheet.loadNumber}` : `posts:${batchNumber}`;
-  const wordCount = isFromSheet
-    ? sheet.items.filter(({ kind }) => kind === 'anki').length
-    : batch.length * wordsPerText;
-  const { quiz, saveGrade, reload: reloadWords } = useWordQuiz(setId, wordCount, practice, questionKinds);
+  const wanted = useMemo((): WordRequest => {
+    if (!isFromSheet) return { due: batch.length * wordsPerText, words: [], practice, kinds: questionKinds };
+    const rows = sheet.items.flatMap((item) => (item.kind === 'anki' ? [item] : []));
+    return {
+      due: rows.reduce((sum, { due }) => sum + due, 0),
+      words: [...new Set(rows.flatMap(({ words }) => words))],
+      practice: 'cards',
+      kinds: [],
+    };
+  }, [isFromSheet, sheet.items, batch.length, wordsPerText, practice, questionKinds]);
+  const { quiz, saveGrade, loadAdded, reload: reloadWords } = useWordQuiz(setId, wanted);
 
   const cards = useMemo(
     () =>
@@ -67,15 +77,18 @@ export function useFeed(allPosts: Post[]) {
     [isFromSheet, sheet.items, batch, allPosts, quiz, postChecks, wordsPerText],
   );
 
+  const areGraded = ({ id, quizCards, missing }: FlashcardsCard, given: Record<string, Grade>): boolean =>
+    missing.length === 0 && quizCards.every((quizCard) => gradeKey(id, quizCard) in given);
+
   /** Cards with nothing to do count as done. */
   const isDone = (card: FeedCard): boolean => {
     switch (card.kind) {
       case 'post':
         return progress.done.includes(card.id);
       case 'text':
-        return doneTexts.has(card.id);
-      case 'flashcard':
-        return card.id in grades;
+        return doneCards.has(card.id);
+      case 'flashcards':
+        return doneCards.has(card.id) || areGraded(card, grades);
       case 'check':
       case 'question':
         return card.id in answers;
@@ -84,35 +97,35 @@ export function useFeed(allPosts: Post[]) {
     }
   };
 
-  const markDone = async (card: TextCard) => {
+  /** The row of the sheet's feed that a card shows, if that is where it comes from. */
+  const rowOf = (cardId: string) => (isFromSheet ? sheet.items.find((item) => cardIdOf(item) === cardId) : undefined);
+
+  /** For a text that was read, or flashcards with words to leave out. */
+  const markDone = async (card: TextCard | FlashcardsCard) => {
     if (isDone(card)) return;
     if (card.kind === 'post') {
       setProgress((prev) => ({ ...prev, done: [...prev.done, card.id] }));
       return;
     }
+    const row = rowOf(card.id);
+    if (!row) return;
     // Shown at once, and taken back if it couldn't be saved.
-    setDoneTexts((prev) => new Set([...prev, card.id]));
-    if (await sheet.saveDone(card.item)) return;
-    setDoneTexts((prev) => new Set([...prev].filter((id) => id !== card.id)));
+    setDoneCards((prev) => new Set([...prev, card.id]));
+    if (await sheet.save(row, true)) return;
+    setDoneCards((prev) => new Set([...prev].filter((id) => id !== card.id)));
   };
 
-  /** Saves an answer in the sheet's feed, if that is where the card comes from. */
-  const saveInFeed = (cardId: string, given: string) => {
-    const item = isFromSheet && sheet.items.find((row) => cardIdOf(row) === cardId);
-    if (item) void sheet.saveDone(item, given);
-  };
-
-  /** Saves how well a word was known: with the word, as the Test page does, in the feed and in the log. */
-  const saveWord = (cardId: string, item: KnowledgeItem, grade: Grade, given = '') => {
-    void saveGrade(item, grade);
-    saveInFeed(cardId, `${item.finnish}: ${grade}`);
+  /** Saves how well a word was known: with the word, as the Test page does, and in the log. */
+  const saveWord = (item: KnowledgeItem, grade: Grade, given = '') => {
+    saveGrade(item, grade);
     log({ type: 'anki', item: '', about: item.finnish, answer: given, result: grade, sentence: '' });
   };
 
   const answerCheck = ({ id, source, check }: { id: string; source: string; check: Check }, option: string) => {
     if (id in answers) return;
     setAnswers((prev) => ({ ...prev, [id]: option }));
-    saveInFeed(id, option);
+    const row = rowOf(id);
+    if (row) void sheet.save(row, true, option);
     const result = option === check.answer ? 'right' : 'wrong';
     log({ type: 'quiz', item: source, about: check.prompt, answer: option, result, sentence: check.sentence ?? '' });
   };
@@ -120,13 +133,27 @@ export function useFeed(allPosts: Post[]) {
   const answerQuestion = (cardId: string, question: WordQuestion, given: string) => {
     if (cardId in answers) return;
     setAnswers((prev) => ({ ...prev, [cardId]: given }));
-    saveWord(cardId, question.item, OUTCOME_GRADE[judgeAnswer(question, given)], given);
+    saveWord(question.item, OUTCOME_GRADE[judgeAnswer(question, given)], given);
   };
 
-  const gradeWord = (cardId: string, { item }: QuizCard, grade: Grade) => {
-    if (cardId in grades) return;
-    setGrades((prev) => ({ ...prev, [cardId]: grade }));
-    saveWord(cardId, item, grade);
+  /** True when that was the last word of the card. */
+  const gradeWord = (card: FlashcardsCard, quizCard: QuizCard, grade: Grade): boolean => {
+    const key = gradeKey(card.id, quizCard);
+    if (key in grades) return false;
+    const given = { ...grades, [key]: grade };
+    setGrades(given);
+    saveWord(quizCard.item, grade);
+
+    const isLast = areGraded(card, given);
+    const row = rowOf(card.id);
+    if (row?.kind === 'anki') {
+      const answers = card.quizCards.flatMap((other) => {
+        const its = given[gradeKey(card.id, other)];
+        return its ? [`${other.item.finnish}: ${its}`] : [];
+      });
+      void sheet.save(row, isLast, [row.answer, ...answers].filter(Boolean).join(', '));
+    }
+    return isLast;
   };
 
   /** Moves to `level` now. Posts already read, and those up to `afterId`, stay in place. */
@@ -143,7 +170,7 @@ export function useFeed(allPosts: Post[]) {
   };
 
   const clearSet = () => {
-    setDoneTexts(new Set());
+    setDoneCards(new Set());
     setAnswers({});
     setGrades({});
     setLookedUpBefore(mergeWords(lookedUp, lookedUpBefore));
@@ -205,7 +232,11 @@ export function useFeed(allPosts: Post[]) {
   const checksRight = checkAnswers.filter(Boolean).length;
   const missed = [
     ...wordAnswers.filter(({ right }) => !right).map(({ item }) => item),
-    ...cards.flatMap((card) => (card.kind === 'flashcard' && grades[card.id] === 'again' ? [card.quizCard.item] : [])),
+    ...cards.flatMap((card) => 
+      card.kind === 'flashcards'
+        ? card.quizCards.filter((quizCard) => grades[gradeKey(card.id, quizCard)] === 'again').map(({ item }) => item)
+        : [],
+    ),
   ].map((item): WordMeaning => ({ word: item.finnish, meaning: item.translation }));
 
   // Only questions about the posts say anything about the reading level.
@@ -247,7 +278,7 @@ export function useFeed(allPosts: Post[]) {
     level: progress.level,
     layout: preferences.layout,
     answers,
-    grades,
+    gradeOf: (card: FlashcardsCard, quizCard: QuizCard): Grade | undefined => grades[gradeKey(card.id, quizCard)],
     /** Words looked up today, this set's first. */
     lookedUp: allLookedUp,
     /** The reader's own words they didn't know in this set. */
@@ -263,6 +294,8 @@ export function useFeed(allPosts: Post[]) {
     answerCheck,
     answerQuestion,
     gradeWord,
+    /** Call when a word that was missing has been added to the sheet. */
+    loadAdded,
     /** After signing in or connecting a sheet: its feed may be there now too. */
     retry: () => {
       if (!isFromSheet && preferences.story) void sheet.reload();

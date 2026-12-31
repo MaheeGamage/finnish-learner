@@ -8,7 +8,8 @@ import { buildCards, buildSheetCards, pickPosts, repickAfter, shiftLevel, source
 import { DEFAULT_PROGRESS, parseProgress } from '../storage.ts';
 import type { Level, Post } from '../../content/posts/types.ts';
 import type { WordQuestion } from '../../vocab-test/questions/types.ts';
-import type { FeedItem } from '../../sheet-feed/types.ts';
+import type { AnkiItem, FeedItem } from '../../sheet-feed/types.ts';
+import type { QuizCard } from '../../vocab-test/types.ts';
 import type { WordQuiz } from '../types.ts';
 
 const post = (id: string, level: Level = 'A1', text = 'Liisa lukee kirjaa puistossa.'): Post => ({
@@ -77,7 +78,7 @@ test('changing level replaces what is ahead and keeps what is read', () => {
   assert.equal(ids(next), 'a b d x');
 });
 
-const ready = (count: number): WordQuiz => ({ status: 'ready', exercises: Array(count).fill({ kind: 'question', question }) });
+const ready = (count: number): WordQuiz => ({ status: 'ready', named: [], exercises: Array(count).fill({ kind: 'question', question }) });
 
 test('words and questions follow each post in the chosen rhythm, then comes the finish line', () => {
   const check = { prompt: '?', promptLang: 'en' as const, options: ['x'], answer: 'x' };
@@ -92,25 +93,50 @@ test('words and questions follow each post in the chosen rhythm, then comes the 
   assert.equal(cards({ status: 'off' }, 0, 0), 'a b finish');
 });
 
+const word = (finnish: string, rowNumber: number): QuizCard => ({
+  direction: 'fi-en',
+  item: { rowNumber, finnish, translation: 'x', example: null, lastTested: null, intervalSeconds: null },
+});
+const anki = (rowNumber: number, change: Partial<AnkiItem> = {}): FeedItem => ({
+  kind: 'anki', rowNumber, id: 'anki', words: [], due: 1, answer: '', ...change,
+});
+const due = (...cards: QuizCard[]): WordQuiz => ({
+  status: 'ready', named: [], exercises: cards.map((quizCard) => ({ kind: 'flashcard', quizCard })),
+});
+
 test('the sheet decides the order, and words go only where it says anki', () => {
   const items: FeedItem[] = [
     { kind: 'text', rowNumber: 2, id: 'm-1', story: 'Metsä', title: '', text: 'Yksi.' },
     { kind: 'quiz', rowNumber: 3, id: 'q-1', prompt: 'Montako?', lang: 'fi', options: ['yksi', 'kaksi', 'kolme'] },
-    { kind: 'anki', rowNumber: 5, id: 'anki' },
+    anki(5),
     { kind: 'text', rowNumber: 6, id: 'm-1', story: 'Metsä', title: '', text: 'Yksi.' },
-    { kind: 'anki', rowNumber: 7, id: 'anki' },
+    anki(7),
   ];
   const kinds = (quiz: WordQuiz) => buildSheetCards(items, quiz).map(({ kind }) => kind).join(' ');
-  assert.equal(ids(buildSheetCards(items, ready(2))), 'row:2 row:3 row:5 row:6 row:7 finish');
-  assert.equal(kinds(ready(2)), 'text check question text question finish');
-  assert.equal(kinds(ready(1)), 'text check question text finish', 'only one word is due');
+  const [talo, kissa] = [word('talo', 2), word('kissa', 3)];
+  assert.equal(ids(buildSheetCards(items, due(talo, kissa))), 'row:2 row:3 row:5 row:6 row:7 finish');
+  assert.equal(kinds(due(talo, kissa)), 'text check flashcards text flashcards finish');
+  assert.equal(kinds(due(talo)), 'text check flashcards text finish', 'only one word is due');
   assert.equal(kinds({ status: 'loading' }), 'text check loading text loading finish');
   assert.equal(kinds({ status: 'none', reason: 'empty' }), 'text check notice text finish');
 
-  const quizCard = buildSheetCards(items, ready(2))[1];
+  const quizCard = buildSheetCards(items, { status: 'off' })[1];
   assert.ok(quizCard.kind === 'check');
   assert.equal(quizCard.check.answer, 'yksi');
   assert.deepEqual([...quizCard.check.options].sort(), ['kaksi', 'kolme', 'yksi']);
+});
+
+test('each anki row gets its own words, and says which ones are not in the sheet', () => {
+  const [talo, kissa, juna] = [word('talo', 2), word('kissa', 3), word('juna', 4)];
+  const quiz: WordQuiz = {
+    ...(due(talo, kissa) as WordQuiz & { status: 'ready' }),
+    named: [{ word: 'juna', card: juna }, { word: 'karhu', card: null }],
+  };
+  const rows = [anki(2, { due: 2 }), anki(3, { due: 0, words: ['karhu', 'juna'] }), anki(4, { due: 3 }), anki(5, { due: 0, words: ['karhu'] })];
+  const cards = buildSheetCards(rows, quiz).flatMap((card) =>
+    card.kind === 'flashcards' ? [[card.id, card.quizCards.map(({ item }) => item.finnish).join(), card.missing.join()]] : [],
+  );
+  assert.deepEqual(cards, [['row:2', 'talo,kissa', ''], ['row:3', 'juna', 'karhu'], ['row:5', '', 'karhu']]);
 });
 
 test('the level follows results: up when easy, down when hard, unchanged otherwise', () => {
@@ -153,9 +179,9 @@ test('a word tapped anywhere is traced back to its text or question', () => {
 });
 
 test('looked-up words are listed once, where they come first', () => {
-  const word = (name: string, meaning: string) => ({ word: name, meaning });
+  const entry = (name: string, meaning: string) => ({ word: name, meaning });
   assert.deepEqual(
-    mergeWords([word('tuo', 'brings')], [word('talo', 'house'), word('tuo', 'that')]),
-    [word('tuo', 'brings'), word('talo', 'house')],
+    mergeWords([entry('tuo', 'brings')], [entry('talo', 'house'), entry('tuo', 'that')]),
+    [entry('tuo', 'brings'), entry('talo', 'house')],
   );
 });

@@ -3,10 +3,10 @@
 import { TappableText, type WordLookup, type WordTap } from '@/modules/reader';
 import { WordQuestionView } from '@/modules/vocab-test';
 import type { Feed } from '../hooks/useFeed';
-import type { FeedCard, TextCard } from '../types';
+import type { FeedCard, FlashcardsCard, TextCard } from '../types';
 import PostCardView from './PostCardView';
 import TextCardView from './TextCardView';
-import FlashcardView from './FlashcardView';
+import FlashcardsView from './FlashcardsView';
 import CheckCardView from './CheckCardView';
 import FinishCardView from './FinishCardView';
 import NoticeCardView from './NoticeCardView';
@@ -23,8 +23,8 @@ interface Props {
 
 /** Connects each kind of card to its view. The views themselves know nothing about the feed. */
 export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: Props) {
-  const finishText = (text: TextCard) => {
-    void feed.markDone(text);
+  const finish = (done: TextCard | FlashcardsCard) => {
+    void feed.markDone(done);
     onNext();
   };
   switch (card.kind) {
@@ -37,7 +37,7 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           onWordTap={onWordTap}
           onRate={(by) => feed.ratePost(card.post, by)}
           done={feed.isDone(card)}
-          onDone={() => finishText(card)}
+          onDone={() => finish(card)}
           onTranslate={() => feed.logTranslation(card)}
         />
       );
@@ -49,7 +49,7 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           lookup={lookup}
           onWordTap={onWordTap}
           done={feed.isDone(card)}
-          onDone={() => finishText(card)}
+          onDone={() => finish(card)}
           onTranslate={() => feed.logTranslation(card)}
         />
       );
@@ -73,15 +73,17 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           </p>
         </Card>
       );
-    case 'flashcard':
+    case 'flashcards':
       return (
-        <FlashcardView
-          quizCard={card.quizCard}
-          grade={feed.grades[card.id]}
-          onGrade={(grade) => {
-            feed.gradeWord(card.id, card.quizCard, grade);
-            onNext();
+        <FlashcardsView
+          quizCards={card.quizCards}
+          gradeOf={(quizCard) => feed.gradeOf(card, quizCard)}
+          onGrade={(quizCard, grade) => {
+            if (feed.gradeWord(card, quizCard, grade)) onNext();
           }}
+          missing={feed.isDone(card) ? [] : card.missing}
+          onAdded={feed.loadAdded}
+          onSkip={() => finish(card)}
         />
       );
     case 'question': {

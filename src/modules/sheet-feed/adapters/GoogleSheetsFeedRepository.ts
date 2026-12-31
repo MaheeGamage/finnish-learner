@@ -1,12 +1,10 @@
 import { getSheetsClient } from '@/lib/googleSheetsClient';
 import { CONTENT_TAB, FEED_TAB, QUIZ_TAB } from '@/modules/vocab-store/adapters/tabs';
 import { columnLetter } from '@/modules/vocab-store/adapters/sheetRows';
+import { parseAnki } from '../parseAnki';
 import { parseQuiz } from '../parseQuiz';
 import type { SheetFeedRepository } from '../ports/SheetFeedRepository';
 import type { FeedItem, ItemRef } from '../types';
-
-/** What `Item` says in `Feed` where one of the learner's own words goes. */
-const ANKI = 'anki';
 
 /** A tab's rows below the header, with cells found by header, so the order of columns is free. */
 interface Tab {
@@ -24,13 +22,14 @@ function toTab(values: unknown[][] | null | undefined): Tab {
 const byId = (tab: Tab) => new Map(tab.rows.map((row) => [tab.cell(row, 'id'), row]));
 
 /** Turns a row of `Feed` into what it refers to. Null when that isn't there, or can't be shown. */
-function itemReader(content: Tab, quiz: Tab): (ref: ItemRef) => FeedItem | null {
+function itemReader(content: Tab, quiz: Tab): (ref: ItemRef, answer: string) => FeedItem | null {
   const texts = byId(content);
   const questions = byId(quiz);
   const wrongHeaders = quiz.headers.filter((header) => header.startsWith('wrong'));
-  return (ref) => {
+  return (ref, answer) => {
     if (!ref.id) return null;
-    if (ref.id.toLowerCase() === ANKI) return { ...ref, kind: 'anki' };
+    const anki = parseAnki(ref.id, answer);
+    if (anki) return { ...ref, kind: 'anki', ...anki };
 
     const textRow = texts.get(ref.id);
     const text = textRow && content.cell(textRow, 'text');
@@ -47,8 +46,9 @@ function itemReader(content: Tab, quiz: Tab): (ref: ItemRef) => FeedItem | null 
 
 /**
  * The feed in the learner's sheet (decision 007). `Feed` lists, as `Item`, what to show and in what
- * order: the `ID` of a text in `Content` or of a question in `Quiz`, or `anki`. The app writes
- * nothing but `Done` and `Answer` in `Feed`, and adds those columns if they're missing.
+ * order: the `ID` of a text in `Content` or of a question in `Quiz`, or `anki` for
+ * flashcards. The app writes nothing but `Done` and `Answer` in `Feed`, and adds those columns if
+ * they're missing.
  */
 export function createGoogleSheetsFeedRepository(spreadsheetId: string): SheetFeedRepository {
   /** Reads some tabs. One that doesn't exist is read as empty. */
@@ -71,13 +71,13 @@ export function createGoogleSheetsFeedRepository(spreadsheetId: string): SheetFe
       const [feed, content, quiz] = (await readTabs([FEED_TAB, CONTENT_TAB, QUIZ_TAB])).tabs;
       const read = itemReader(content, quiz);
       return feed.rows.flatMap((row, i) => {
-        const item = read({ rowNumber: i + 2, id: feed.cell(row, 'item') });
+        const item = read({ rowNumber: i + 2, id: feed.cell(row, 'item') }, feed.cell(row, 'answer'));
         // Any text counts as done, so a date typed by hand, or an "x" to skip a row, works too.
         return item ? [{ item, done: feed.cell(row, 'done') !== '' }] : [];
       });
     },
 
-    async markDone({ rowNumber, id }, answer) {
+    async saveProgress({ rowNumber, id, done, answer }) {
       const { sheets, tabs: [feed] } = await readTabs([FEED_TAB]);
       const isItem = (row?: unknown[]) => row !== undefined && feed.cell(row, 'item') === id;
       const isDone = (row: unknown[]) => feed.cell(row, 'done') !== '';
@@ -99,8 +99,9 @@ export function createGoogleSheetsFeedRepository(spreadsheetId: string): SheetFe
         }
         data.push({ range: `'${FEED_TAB}'!${columnLetter(column)}${index + 2}`, values: [[value]] });
       };
-      write('Done', new Date().toISOString());
+      if (done) write('Done', new Date().toISOString());
       if (answer) write('Answer', answer);
+      if (data.length === 0) return true;
       await sheets.spreadsheets.values.batchUpdate({
         spreadsheetId,
         requestBody: { valueInputOption: 'RAW', data },

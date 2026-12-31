@@ -6,7 +6,7 @@
  * `questions/` turns the sheet's words into questions with a right answer (choose, fill in, type).
  */
 
-export { fetchQuizSession, fetchWordQuestions, submitQuizResult } from './client';
+export { fetchQuizCards, fetchQuizSession, fetchWordQuestions, submitQuizResult } from './client';
 export type { LoadFailure, QuizSessionResult, WordQuestionsResult } from './client';
 export { default as QuizCardView } from './components/QuizCardView';
 export { default as WordQuestionView } from './components/WordQuestionView';
@@ -22,4 +22,5 @@ export type {
   KnowledgeItem,
   ReviewState,
   QuizCard,
+  NamedCard,
 } from './types';

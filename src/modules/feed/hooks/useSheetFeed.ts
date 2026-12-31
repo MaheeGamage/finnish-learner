@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { notify } from '@/modules/notifications';
-import { fetchSheetFeed, saveItemDone, type ItemRef, type SheetFeedResponse } from '@/modules/sheet-feed';
+import { fetchSheetFeed, saveItemProgress, type ItemRef, type SheetFeedResponse } from '@/modules/sheet-feed';
 
 /** The feed from the reader's sheet, up to `count` texts at a time, and marking items as done. */
 export function useSheetFeed(enabled: boolean, count: number) {
   // Undefined while loading, null when the sheet can't be read.
   const [feed, setFeed] = useState<SheetFeedResponse | null | undefined>(undefined);
   const [loadNumber, setLoadNumber] = useState(0);
-  const saving = useRef(new Set<Promise<unknown>>());
+  // Saved one by one, so an earlier answer never replaces a later one.
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
 
   const load = useCallback(async () => {
     setFeed(undefined);
-    await Promise.all(saving.current); // or an item just done would come back
+    await lastSave.current; // or an item just done would come back
     setFeed(await fetchSheetFeed(count));
     setLoadNumber((n) => n + 1);
   }, [count]);
@@ -25,12 +26,11 @@ export function useSheetFeed(enabled: boolean, count: number) {
     void load();
   }, [enabled, load]);
 
-  /** False when it couldn't be saved. The reader is told. */
-  const saveDone = useCallback(async ({ rowNumber, id }: ItemRef, answer?: string): Promise<boolean> => {
-    const save = saveItemDone({ rowNumber, id, answer });
-    saving.current.add(save);
-    const saved = await save;
-    saving.current.delete(save);
+  /** Marks an item as done, or saves an answer on the way there. False when it couldn't be saved: the reader is told. */
+  const save = useCallback(async ({ rowNumber, id }: ItemRef, done: boolean, answer?: string): Promise<boolean> => {
+    const saving = lastSave.current.then(() => saveItemProgress({ rowNumber, id, done, answer }));
+    lastSave.current = saving;
+    const saved = await saving;
     if (!saved) {
       notify({
         variant: 'error',
@@ -48,7 +48,7 @@ export function useSheetFeed(enabled: boolean, count: number) {
     items: (enabled && feed?.upNext) || [],
     /** Everything in the sheet's feed is done. */
     caughtUp: enabled && !!feed?.caughtUp,
-    saveDone,
+    save,
     reload: load,
   };
 }

@@ -22,7 +22,8 @@ Alternatives considered:
 - A `Feed` tab is the order of cards, set by Mahee or an AI. It refers to blocks in other tabs by `ID`: texts in
   `Content`, questions in `Quiz` (Mahee's idea). The app adds nothing in between.
 - One `Feed` row is one card. It is done only by tapping Done, answering or grading, never by scrolling or refreshing.
-- `anki` in `Feed` is a place for a due word. The app picks which one, as that changes daily.
+- `anki` in `Feed` is a place for flashcards. The app picks words that are due, or the row names them, to fit the text
+  before it. A named word that isn't due is shown too, but an early grade can't push it far ahead.
 - The app doesn't know who writes the rows. The format is in [docs/sheet-feed.md](../../docs/sheet-feed.md).
 - The app writes only the `Done` and `Answer` columns of `Feed`. It never adds, moves or removes rows.
 - A `Log` tab, when there is one, gets a row for each lookup, translation, answer and grade. The app never makes the

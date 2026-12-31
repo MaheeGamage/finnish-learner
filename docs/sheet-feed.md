@@ -14,13 +14,15 @@ One row is one card, from top to bottom.
 |---|---|---|
 | `Item` | writer | What to show, see below |
 | `Done` | the app | Empty until it's done, then the date |
-| `Answer` | the app | What you chose, or the word and your grade, like `kissa: good` |
+| `Answer` | the app | What you chose, or your words with their grades, like `lahja: good, kaula: again` |
 
 | `Item` says | Card | Done when you |
 |---|---|---|
 | the `ID` of a row in `Content` | a short text | tap Done |
 | the `ID` of a row in `Quiz` | a question | choose an answer |
 | `anki` | a flashcard with one of your words that is due | grade it |
+| `anki 3` | the same with 3 words, one after the other | grade them all |
+| `anki: lahja, kaula` | flashcards with these words, due or not | grade them all |
 
 For example:
 
@@ -30,11 +32,14 @@ For example:
 | q-05-1 | 2026-12-31 | Pieni ja pimeä |
 | story-05-2 | | |
 | story-05-3 | | |
-| anki | | |
+| anki: lahja, kaula | | |
 
 - What isn't done stays in the feed, on every device.
 - To see something again, empty its `Done` cell or list it in a new row. To skip a row, write anything in `Done`.
-- `anki` never says which word. The app picks one when it's shown, since which ones are due changes daily. With no word due, there is no card.
+- `anki` and `anki 3` let the app pick, since which words are due changes daily. With no word due, there is no card.
+- `anki: ...` names words as they are in the `Finnish` column of your words, so mostly in their base form. One that isn't there yet can be added from the card.
+- Leaving in the middle of an `anki` card is fine: it goes on with the words that are left.
+- Grading a word before it is due never makes it due sooner, except with Again. It comes back later only by as much as you had really remembered it.
 - A row that refers to nothing is skipped.
 - The app writes nothing in this tab but `Done` and `Answer`. It ignores other columns, in every tab.
 
@@ -102,7 +107,8 @@ A history that the app writes, one row each time you do something in the feed. A
 >
 > 1. Add the texts at the end of `Content`, each with a new `ID`. At most 50 words each, short sentences, and English notes in brackets for what would be too hard. Over the 5 texts, use 3–5 of my weak words, in different forms, and at most 5 new words. Add `=` lines for words whose meaning depends on the sentence.
 > 2. Add 2–3 questions about them at the end of `Quiz`, each with one right answer that the text makes clear.
-> 3. Add rows at the end of `Feed` in the order I should see them. Put a question after the text it is about, and `anki` after every second text. Leave `Done` and `Answer` empty.
+> 3. If a word you want in an `anki:` row isn't in the tab with my words, add it there: `Finnish` in its base form, `Translation`, and the sentence from the text as `Example`. Leave the other columns empty.
+> 4. Add rows at the end of `Feed` in the order I should see them. Put a question after the text it is about, and after every second text an `anki:` row with 2–4 words from the texts just before it, in their base form. Leave `Done` and `Answer` empty.
 >
 > Format: https://github.com/MaheeGamage/finnish-learner/blob/main/docs/sheet-feed.md
 

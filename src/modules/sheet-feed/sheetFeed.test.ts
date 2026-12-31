@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isNote, meaningIn, parseText } from './parseText.ts';
 import { nextItems } from './nextItems.ts';
+import { parseAnki } from './parseAnki.ts';
 import { parseQuiz } from './parseQuiz.ts';
 import type { FeedItem } from './types.ts';
 
@@ -59,4 +60,24 @@ test('a set ends before the next text, so what follows a text stays with it', ()
   assert.equal(next('text quiz', 5), 'text quiz');
   assert.equal(next('anki anki', 1), 'anki anki');
   assert.equal(nextItems(kinds(Array(50).fill('anki').join(' ')), 5).length, 30);
+});
+
+test('an anki row asks for one word, a number of them, or the ones it names', () => {
+  const read = (id: string, answer = '') => {
+    const row = parseAnki(id, answer);
+    return row && `${row.due} ${row.words.join('|')}`.trim();
+  };
+  assert.equal(read('anki'), '1');
+  assert.equal(read('Anki 3'), '3');
+  assert.equal(read('anki 500'), '20');
+  assert.equal(read('anki: lahja,  kaula ; Lahja,'), '0 lahja|kaula');
+  assert.equal(read('anki:olla poissa'), '0 olla poissa');
+  for (const other of ['anki-1', 'ankis', 'anki:', 'hp1-05-1', 'my anki']) assert.equal(read(other), null, other);
+});
+
+test('words graded before are left out, also when the cell has more than the word', () => {
+  assert.deepEqual(parseAnki('anki: lahja, kaula', 'Lahja: again')?.words, ['kaula']);
+  assert.deepEqual(parseAnki('anki: mennä, kaula', 'mennä, kulkea: good')?.words, ['kaula']);
+  assert.equal(parseAnki('anki 3', 'talo: good, mennä, kulkea: easy')?.due, 1);
+  assert.equal(parseAnki('anki', 'something else')?.due, 1);
 });

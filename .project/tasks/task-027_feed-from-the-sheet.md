@@ -57,3 +57,11 @@ Mahee has read a text on one device and carried on from there on another.
   - The end of a set lists all words looked up today, so a refresh or another device loses nothing.
   - Grades already updated `Last Tested` and `Review Interval`. Checked again.
 - 2026-12-31: Next: an AI that adds texts on a schedule, using the log [ai].
+- 2026-12-31: Mahee: the log works. An `anki` row should hold more than one word, and be able to name
+  them, to fit the text before it. Unsure if one mixed `Log` tab is best: it can grow, and entries
+  could go to the tab of each text or question. No change to it for now [human].
+- 2026-12-31: `anki 3` and `anki: lahja, kaula` [ai].
+  - A named word that isn't in the sheet can be added from the card, and is then practised at once.
+  - A grade given before a word is due counts only the time since the last one. The Test page shows
+    only due words, so nothing changes there.
+  - The feed always has flashcards. The other question kinds are left for short posts.
