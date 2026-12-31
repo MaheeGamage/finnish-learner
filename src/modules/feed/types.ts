@@ -34,7 +34,8 @@ export type TextCard = { kind: 'post'; id: string; post: Post } | { kind: 'text'
  */
 export type FeedCard =
   | TextCard
-  | { kind: 'check'; id: string; about?: string; check: Check }
+  /** `source`: id of the question in the sheet, or of the post it is about. */
+  | { kind: 'check'; id: string; source: string; about?: string; check: Check }
   | ({ id: string } & Exercise)
   /** Holds the place of an exercise until the words have loaded. */
   | { kind: 'loading'; id: string }

@@ -38,7 +38,7 @@ export function useWordLookup(
     sourceLang: 'en' | 'fi',
     targetLang: 'en' | 'fi',
     /** Called with each word that was found, e.g. to list them later. */
-    onFound?: (word: string, meaning: string, sentence: string) => void,
+    onFound?: (found: { word: string; meaning: string; sentence: string; textId: string }) => void,
 ) {
     const [lookup, setLookup] = useState<WordLookup | null>(null);
     const analyse = useMorphology(sourceLang);
@@ -59,7 +59,7 @@ export function useWordLookup(
             const base = { ...tap, translation: null, morphology: null };
             if (known) {
                 setLookup({ ...base, status: 'ready' });
-                onFound?.(word, known.meaning, sentence);
+                onFound?.({ word, meaning: known.meaning, sentence, textId });
                 return;
             }
             setLookup({ ...base, status: 'loading' });
@@ -68,7 +68,7 @@ export function useWordLookup(
                 if (request !== latest.current) return;
                 setLookup({ ...base, translation, morphology: analyse(word), status: 'ready' });
                 const meaning = meaningOf(translation);
-                if (meaning) onFound?.(word, meaning, sentence);
+                if (meaning) onFound?.({ word, meaning, sentence, textId });
             } catch {
                 if (request === latest.current) setLookup({ ...base, status: 'error' });
             }

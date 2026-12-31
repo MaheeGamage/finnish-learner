@@ -16,6 +16,7 @@ Open the app and carry on with the story, on any device.
 Mahee has read a text on one device and carried on from there on another.
 
 ## Outputs
+- [learning-log module](../../src/modules/learning-log/), the history of lookups and answers
 - [sheet-feed module](../../src/modules/sheet-feed/), reading the feed and marking items done
 - [docs/sheet-feed.md](../../docs/sheet-feed.md), how to write the feed, with instructions for an AI
 - [[007-feed-in-the-sheet]]
@@ -48,3 +49,11 @@ Mahee has read a text on one device and carried on from there on another.
     more, except between short posts.
   - The answer is saved in the row's `Answer` column. The `Log` tab is still open: also for words
     looked up, which are lost on a refresh now.
+- 2026-12-31: Mahee tried the order: okay. Asked for the log, and that grades of Anki cards reach the
+  words tab [human].
+- 2026-12-31: Step 2 [ai].
+  - `Log` gets lookups, translations, answers and grades from the feed. The reader and the Test page
+    don't write to it.
+  - The end of a set lists all words looked up today, so a refresh or another device loses nothing.
+  - Grades already updated `Last Tested` and `Review Interval`. Checked again.
+- 2026-12-31: Next: an AI that adds texts on a schedule, using the log [ai].

@@ -5,11 +5,13 @@ import type { Level, Post } from '@/modules/content';
 import { GAP, judgeAnswer, OUTCOME_GRADE, type Grade, type KnowledgeItem, type QuizCard, type WordQuestion } from '@/modules/vocab-test';
 import { setUserOverride, useClientConfig } from '@/config/config.client';
 import { buildCheck } from '../services/checks';
+import { mergeWords } from '../services/mergeWords';
 import { adaptLevel } from '../services/adaptLevel';
-import { buildCards, buildSheetCards, cardIdOf, pickPosts, repickAfter, shiftLevel } from '../services/batch';
+import { buildCards, buildSheetCards, cardIdOf, pickPosts, repickAfter, shiftLevel, sourceOf } from '../services/batch';
 import { loadProgress, saveProgress, type FeedProgress } from '../storage';
 import type { Layout } from '../preferences';
-import type { FeedCard, TextCard, WordMeaning } from '../types';
+import type { Check, FeedCard, TextCard, WordMeaning } from '../types';
+import { useLog } from './useLog';
 import { useSheetFeed } from './useSheetFeed';
 import { useWordQuiz } from './useWordQuiz';
 
@@ -45,6 +47,9 @@ export function useFeed(allPosts: Post[]) {
   // Set when the reader picks a level during the set: their choice then beats the automatic one.
   const [levelPicked, setLevelPicked] = useState(false);
   const [lookedUp, setLookedUp] = useState<WordMeaning[]>([]);
+  // From the sets before this one.
+  const [lookedUpBefore, setLookedUpBefore] = useState<WordMeaning[]>([]);
+  const { log, lookupsToday } = useLog();
 
   useEffect(() => saveProgress(progress), [progress]);
 
@@ -97,22 +102,25 @@ export function useFeed(allPosts: Post[]) {
     if (item) void sheet.saveDone(item, given);
   };
 
-  /** Saves how well a word was known: with the word, as the Test page does, and in the feed. */
-  const saveWord = (cardId: string, item: KnowledgeItem, grade: Grade) => {
+  /** Saves how well a word was known: with the word, as the Test page does, in the feed and in the log. */
+  const saveWord = (cardId: string, item: KnowledgeItem, grade: Grade, given = '') => {
     void saveGrade(item, grade);
     saveInFeed(cardId, `${item.finnish}: ${grade}`);
+    log({ type: 'anki', item: '', about: item.finnish, answer: given, result: grade, sentence: '' });
   };
 
-  const answerCheck = (cardId: string, option: string) => {
-    if (cardId in answers) return;
-    setAnswers((prev) => ({ ...prev, [cardId]: option }));
-    saveInFeed(cardId, option);
+  const answerCheck = ({ id, source, check }: { id: string; source: string; check: Check }, option: string) => {
+    if (id in answers) return;
+    setAnswers((prev) => ({ ...prev, [id]: option }));
+    saveInFeed(id, option);
+    const result = option === check.answer ? 'right' : 'wrong';
+    log({ type: 'quiz', item: source, about: check.prompt, answer: option, result, sentence: check.sentence ?? '' });
   };
 
   const answerQuestion = (cardId: string, question: WordQuestion, given: string) => {
     if (cardId in answers) return;
     setAnswers((prev) => ({ ...prev, [cardId]: given }));
-    saveWord(cardId, question.item, OUTCOME_GRADE[judgeAnswer(question, given)]);
+    saveWord(cardId, question.item, OUTCOME_GRADE[judgeAnswer(question, given)], given);
   };
 
   const gradeWord = (cardId: string, { item }: QuizCard, grade: Grade) => {
@@ -138,6 +146,7 @@ export function useFeed(allPosts: Post[]) {
     setDoneTexts(new Set());
     setAnswers({});
     setGrades({});
+    setLookedUpBefore(mergeWords(lookedUp, lookedUpBefore));
     setLookedUp([]);
     setLevelPicked(false);
   };
@@ -161,10 +170,28 @@ export function useFeed(allPosts: Post[]) {
     startBatch(progress.level, progress.done);
   };
 
-  const addLookedUp = useCallback((word: string, meaning: string, sentence: string) => {
-    const example = sentence.includes(GAP) ? undefined : sentence || undefined;
-    setLookedUp((prev) => (prev.some((w) => w.word === word) ? prev : [...prev, { word, meaning, sentence: example }]));
-  }, []);
+  const addLookedUp = useCallback(
+    ({ word, meaning, sentence, textId }: { word: string; meaning: string; sentence: string; textId: string }) => {
+      if (lookedUp.some((w) => w.word === word)) return;
+      const example = sentence.includes(GAP) ? '' : sentence;
+      setLookedUp((prev) => mergeWords(prev, [{ word, meaning, sentence: example || undefined }]));
+      log({ type: 'lookup', item: sourceOf(textId, cards), about: word, answer: meaning, result: '', sentence: example });
+    },
+    [lookedUp, cards, log],
+  );
+
+  const logTranslation = ({ id }: TextCard) =>
+    log({ type: 'translate', item: sourceOf(id, cards), about: '', answer: '', result: '', sentence: '' });
+
+  // This set's first, then the rest of today, also from other devices and before a refresh.
+  const allLookedUp = useMemo(() => {
+    const fromLog = lookupsToday.map(({ about, answer, sentence }) => ({
+      word: about,
+      meaning: answer,
+      sentence: sentence || undefined,
+    }));
+    return mergeWords(lookedUp, lookedUpBefore, fromLog);
+  }, [lookedUp, lookedUpBefore, lookupsToday]);
 
   // What was answered in this set: questions about the texts, and about the reader's own words.
   const checkAnswers = cards.flatMap((card) =>
@@ -221,7 +248,8 @@ export function useFeed(allPosts: Post[]) {
     layout: preferences.layout,
     answers,
     grades,
-    lookedUp,
+    /** Words looked up today, this set's first. */
+    lookedUp: allLookedUp,
     /** The reader's own words they didn't know in this set. */
     missed,
     isEmpty: !isFromSheet && batch.length === 0,
@@ -243,6 +271,7 @@ export function useFeed(allPosts: Post[]) {
     changeLevel,
     ratePost,
     addLookedUp,
+    logTranslation,
     setLayout: (layout: Layout) => setUserOverride({ FEED_PREFERENCES: { ...preferences, layout } }),
     startOver: () => startBatch(progress.level, []),
   };

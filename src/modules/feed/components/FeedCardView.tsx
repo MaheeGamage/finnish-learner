@@ -38,16 +38,19 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           onRate={(by) => feed.ratePost(card.post, by)}
           done={feed.isDone(card)}
           onDone={() => finishText(card)}
+          onTranslate={() => feed.logTranslation(card)}
         />
       );
     case 'text':
       return (
         <TextCardView
+          id={card.id}
           item={card.item}
           lookup={lookup}
           onWordTap={onWordTap}
           done={feed.isDone(card)}
           onDone={() => finishText(card)}
+          onTranslate={() => feed.logTranslation(card)}
         />
       );
     case 'check':
@@ -57,7 +60,7 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           about={card.about}
           check={card.check}
           chosen={feed.answers[card.id]}
-          onAnswer={(option) => feed.answerCheck(card.id, option)}
+          onAnswer={(option) => feed.answerCheck(card, option)}
           lookup={lookup}
           onWordTap={onWordTap}
         />

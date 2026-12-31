@@ -25,11 +25,14 @@ Alternatives considered:
 - `anki` in `Feed` is a place for a due word. The app picks which one, as that changes daily.
 - The app doesn't know who writes the rows. The format is in [docs/sheet-feed.md](../../docs/sheet-feed.md).
 - The app writes only the `Done` and `Answer` columns of `Feed`. It never adds, moves or removes rows.
+- A `Log` tab, when there is one, gets a row for each lookup, translation, answer and grade. The app never makes the
+  tab, so other sheets stay as they are. The schedule of a word stays with the word.
 
 ## Consequences
 - Easier: the same place on every device, and any AI or person can write the next text. New kinds of item can
   get a tab of their own and be listed in `Feed` too.
 - Harder: a new text or question needs a row in its own tab and in `Feed`.
 - Harder: reading the story needs sign-in, and the sheet link once per device.
-- The tab with the words is "Vocabulary", or else the first tab not named `Content`, `Quiz` or `Feed`.
+- The tab with the words is "Vocabulary", or else the first tab not named `Content`, `Quiz`, `Feed`
+  or `Log`.
 - Storage sits behind `SheetFeedRepository`. Reconsider a database if many people share content or the sheet gets slow.

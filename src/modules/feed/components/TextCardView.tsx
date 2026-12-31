@@ -8,15 +8,17 @@ import DoneButton from './DoneButton';
 import TranslateFooter from './TranslateFooter';
 
 interface Props {
+  id: string;
   item: TextItem;
   lookup: WordLookup | null;
   onWordTap: (tap: WordTap) => void;
   done: boolean;
   onDone: () => void;
+  onTranslate: () => void;
 }
 
 /** A text from the reader's sheet. Notes in English are set apart, and can't be tapped. */
-export default function TextCardView({ item, lookup, onWordTap, done, onDone }: Props) {
+export default function TextCardView({ id, item, lookup, onWordTap, done, onDone, onTranslate }: Props) {
   const { text, meanings } = useMemo(() => parseText(item.text), [item.text]);
   const paragraphs = text.split('\n').filter((line) => line.trim());
   const finnish = paragraphs.filter((paragraph) => !isNote(paragraph)).join('\n');
@@ -33,7 +35,7 @@ export default function TextCardView({ item, lookup, onWordTap, done, onDone }: 
           ) : (
             <TappableText
               key={i}
-              id={`${item.rowNumber}:${i}`}
+              id={`${id}:${i}`}
               text={paragraph}
               lookup={lookup}
               onWordTap={onWordTap}
@@ -43,7 +45,7 @@ export default function TextCardView({ item, lookup, onWordTap, done, onDone }: 
           ),
         )}
       </div>
-      <TranslateFooter text={finnish}>
+      <TranslateFooter text={finnish} onTranslate={onTranslate}>
         <DoneButton done={done} onDone={onDone} />
       </TranslateFooter>
     </Card>

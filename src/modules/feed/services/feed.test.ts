@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mergeWords } from './mergeWords.ts';
 import { buildCheck, GAP } from './checks.ts';
 import { adaptLevel } from './adaptLevel.ts';
 import { DEFAULT_PREFERENCES, parsePreferences } from '../preferences.ts';
-import { buildCards, buildSheetCards, pickPosts, repickAfter, shiftLevel } from './batch.ts';
+import { buildCards, buildSheetCards, pickPosts, repickAfter, shiftLevel, sourceOf } from './batch.ts';
 import { DEFAULT_PROGRESS, parseProgress } from '../storage.ts';
 import type { Level, Post } from '../../content/posts/types.ts';
 import type { WordQuestion } from '../../vocab-test/questions/types.ts';
@@ -137,4 +138,24 @@ test('stored progress survives bad data field by field', () => {
   assert.deepEqual(parseProgress('{oops'), DEFAULT_PROGRESS);
   assert.deepEqual(parseProgress('{"level":"A2","done":["a",3]}'), { level: 'A2', done: ['a'] });
   assert.deepEqual(parseProgress('{"level":"C9","done":["a"]}'), { level: 'A1', done: ['a'] });
+});
+
+test('a word tapped anywhere is traced back to its text or question', () => {
+  const items: FeedItem[] = [
+    { kind: 'text', rowNumber: 5, id: 'm-1', story: '', title: '', text: 'Yksi.' },
+    { kind: 'quiz', rowNumber: 50, id: 'q-1', prompt: 'Montako?', lang: 'fi', options: ['yksi', 'kaksi'] },
+  ];
+  const cards = buildSheetCards(items, { status: 'off' });
+  assert.equal(sourceOf('row:5:0', cards), 'm-1');
+  assert.equal(sourceOf('row:50:prompt', cards), 'q-1');
+  assert.equal(sourceOf('row:7:0', cards), '');
+  assert.equal(sourceOf('a', buildCards([post('a')], () => null, { status: 'off' }, { postChecks: 0, wordsPerPost: 0 })), 'a');
+});
+
+test('looked-up words are listed once, where they come first', () => {
+  const word = (name: string, meaning: string) => ({ word: name, meaning });
+  assert.deepEqual(
+    mergeWords([word('tuo', 'brings')], [word('talo', 'house'), word('tuo', 'that')]),
+    [word('tuo', 'brings'), word('talo', 'house')],
+  );
 });

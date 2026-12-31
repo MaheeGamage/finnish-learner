@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { translateText } from '@/modules/translation';
 
 type Translation = { status: 'hidden' | 'loading' | 'error' } | { status: 'shown'; text: string };
@@ -8,19 +8,25 @@ type Translation = { status: 'hidden' | 'loading' | 'error' } | { status: 'shown
 interface TranslateFooterProps {
   /** The Finnish text to translate. */
   text: string;
+  /** Called the first time the translation is shown. */
+  onTranslate: () => void;
   /** More actions, at the right. */
   children?: React.ReactNode;
 }
 
 /** The end of a text card: its translation on request. */
-export default function TranslateFooter({ text, children }: TranslateFooterProps) {
+export default function TranslateFooter({ text, onTranslate, children }: TranslateFooterProps) {
   const [translation, setTranslation] = useState<Translation>({ status: 'hidden' });
+
+  const shownBefore = useRef(false);
 
   const toggle = async () => {
     if (translation.status === 'shown') return setTranslation({ status: 'hidden' });
     setTranslation({ status: 'loading' });
     try {
       setTranslation({ status: 'shown', text: await translateText(text, 'fi', 'en') });
+      if (!shownBefore.current) onTranslate();
+      shownBefore.current = true;
     } catch {
       setTranslation({ status: 'error' });
     }

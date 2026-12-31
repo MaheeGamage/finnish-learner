@@ -72,7 +72,7 @@ export function buildCards(
     const slots = Array.from({ length: wordsPerPost }, (_, n) => i * wordsPerPost + n);
     return [
       { kind: 'post', id: post.id, post },
-      check && { kind: 'check', id: `check:${post.id}`, about: post.author, check },
+      check && { kind: 'check', id: `check:${post.id}`, source: post.id, about: post.author, check },
       ...slots.map((slot) => wordCard(quiz, slot, `word:${slot}`)),
     ];
   });
@@ -81,6 +81,21 @@ export function buildCards(
 
 /** The id of the card that shows a row of the sheet's feed. */
 export const cardIdOf = ({ rowNumber }: ItemRef): string => `row:${rowNumber}`;
+
+/** The id, in the sheet or of the post, of what a word was tapped in. `textId` starts with the id of its card. */
+export function sourceOf(textId: string, cards: FeedCard[]): string {
+  const card = cards.find(({ id }) => textId === id || textId.startsWith(`${id}:`));
+  switch (card?.kind) {
+    case 'post':
+      return card.id;
+    case 'text':
+      return card.item.id;
+    case 'check':
+      return card.source;
+    default:
+      return '';
+  }
+}
 
 /** Lays out the sheet's feed exactly in its own order, and a finish line. */
 export function buildSheetCards(items: FeedItem[], quiz: WordQuiz): FeedCard[] {
@@ -91,7 +106,7 @@ export function buildSheetCards(items: FeedItem[], quiz: WordQuiz): FeedCard[] {
       case 'text':
         return { kind: 'text', id, item };
       case 'quiz':
-        return { kind: 'check', id, check: checkFrom(item, item.id) };
+        return { kind: 'check', id, source: item.id, check: checkFrom(item, item.id) };
       case 'anki':
         return wordCard(quiz, slot++, id);
     }

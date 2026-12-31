@@ -1,12 +1,13 @@
 import type { sheets_v4 } from 'googleapis';
 
-/** The tabs of the learner's feed (decision 007): texts, questions, and the order to show them in. */
+/** The tabs of the learner's feed (decision 007): texts, questions, their order, and a history. */
 export const CONTENT_TAB = 'Content';
 export const QUIZ_TAB = 'Quiz';
 export const FEED_TAB = 'Feed';
+export const LOG_TAB = 'Log';
 
 /** Tabs the app uses for something other than words. */
-const OTHER_TABS: readonly string[] = [CONTENT_TAB, QUIZ_TAB, FEED_TAB];
+const OTHER_TABS: readonly string[] = [CONTENT_TAB, QUIZ_TAB, FEED_TAB, LOG_TAB];
 
 /**
  * Title of the tab with the words: "Vocabulary", or else the first one that isn't used for something

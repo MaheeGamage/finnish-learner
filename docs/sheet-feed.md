@@ -36,7 +36,7 @@ For example:
 - To see something again, empty its `Done` cell or list it in a new row. To skip a row, write anything in `Done`.
 - `anki` never says which word. The app picks one when it's shown, since which ones are due changes daily. With no word due, there is no card.
 - A row that refers to nothing is skipped.
-- The app writes nothing but `Done` and `Answer`. It ignores other columns, in every tab.
+- The app writes nothing in this tab but `Done` and `Answer`. It ignores other columns, in every tab.
 
 ## The `Content` tab
 
@@ -75,11 +75,30 @@ One row is one question with a right answer.
 | `Right` | The right answer |
 | `Wrong 1`, `Wrong 2`, ... | Wrong answers, at least one. The app shuffles them |
 
+## The `Log` tab
+
+A history that the app writes, one row each time you do something in the feed. Add an empty tab named
+`Log` to turn it on, and delete the tab to turn it off. The app adds the headers.
+
+| Column | Content |
+|---|---|
+| `Date` | When, in UTC |
+| `Type` | `lookup`: a word you tapped. `translate`: a whole text. `quiz`: a question. `anki`: one of your words |
+| `Item` | The `ID` of the text or question, or the id of a short post |
+| `About` | The word, or the question |
+| `Answer` | What the word means there, or what you answered |
+| `Result` | `right` or `wrong`, or your grade |
+| `Sentence` | Where you met the word |
+
+- The end of a set lists the words looked up today, on every device, so you can add them to your words.
+- The app only adds rows. You can delete any of them.
+- When a word is due again is not kept here but with the word, in `Last Tested` and `Review Interval`. Grading an `anki` card updates those, as the Test page does.
+
 ## Instructions for an AI
 
 > Add the next 5 short texts of my story to my sheet. Never change existing rows.
 >
-> First read the `Content` tab for the story so far, the `Feed` tab for my answers, and the tab with my words. Words with a short `Review Interval` are weak. Words not in the tab may be new to me.
+> First read the `Content` tab for the story so far, the `Log` tab for what I looked up and got wrong, and the tab with my words. Words I looked up lately, and words with a short `Review Interval`, are weak. Words not in the tab may be new to me.
 >
 > 1. Add the texts at the end of `Content`, each with a new `ID`. At most 50 words each, short sentences, and English notes in brackets for what would be too hard. Over the 5 texts, use 3–5 of my weak words, in different forms, and at most 5 new words. Add `=` lines for words whose meaning depends on the sentence.
 > 2. Add 2–3 questions about them at the end of `Quiz`, each with one right answer that the text makes clear.

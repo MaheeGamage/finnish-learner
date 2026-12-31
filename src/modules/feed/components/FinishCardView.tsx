@@ -52,16 +52,20 @@ export default function FinishCardView({ finish, score, missed, lookedUp }: Prop
   );
 }
 
-/** Words looked up in this set. Each can be added to the sheet, and then comes back in quizzes. */
+/** Few enough to see at a glance. */
+const WORDS_SHOWN = 8;
+
+/** Words looked up today, this set's first. Each can be added to the sheet, and then comes back in quizzes. */
 function LookedUpWords({ words }: { words: WordMeaning[] }) {
+  const [showAll, setShowAll] = useState(false);
   const met = useMemo(() => words.map(({ word }) => word), [words]);
   const { baseForms, statusOf, add, problem } = useAddWords(met, 'fi', 'en');
   return (
     <div className="mt-4">
-      <p className="mb-2 text-gray-700">You looked these up. Add the ones you want to learn to your sheet.</p>
+      <p className="mb-2 text-gray-700">You looked these up today. Add the ones you want to learn to your sheet.</p>
       {problem && <p role="alert" className="mb-2 text-sm text-red-700">{problem}</p>}
       <ul className="divide-y divide-gray-100">
-        {words.map(({ word, meaning, sentence }) => {
+        {(showAll ? words : words.slice(0, WORDS_SHOWN)).map(({ word, meaning, sentence }) => {
           const baseForm = baseForms.map.get(word) ?? word;
           return (
             <li key={word} className="flex items-center justify-between gap-3 py-2">
@@ -84,6 +88,11 @@ function LookedUpWords({ words }: { words: WordMeaning[] }) {
           );
         })}
       </ul>
+      {!showAll && words.length > WORDS_SHOWN && (
+        <button type="button" onClick={() => setShowAll(true)} className="py-2 font-medium text-indigo-700 hover:underline">
+          Show all {words.length}
+        </button>
+      )}
     </div>
   );
 }

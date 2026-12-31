@@ -53,6 +53,11 @@ export const getSheetsClient = async () => ({
         checkId(request);
         write(request.range, request.requestBody.values);
       },
+      append: async (request) => {
+        checkId(request);
+        const { rows } = startCell(request.range);
+        rows.push(...request.requestBody.values.map((cells) => [...cells]));
+      },
       batchUpdate: async (request) => {
         checkId(request);
         request.requestBody.data.forEach(({ range, values }) => write(range, values));

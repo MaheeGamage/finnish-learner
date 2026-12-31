@@ -129,6 +129,7 @@ test('missing tabs, an empty feed and a finished story are told apart', async ()
 
 test('the words are never looked for in the tabs of the feed', async () => {
   google.tabs.Quiz = [['ID', 'Question']];
+  google.tabs.Log = [['Date']];
   google.title = 'Sanat'; // the other tabs come first in this sheet
   const response = await getWords(new Request('http://localhost/api/vocab', { headers }));
   const { items } = (await response.json()) as { items: { word: string }[] };

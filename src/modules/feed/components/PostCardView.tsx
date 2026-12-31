@@ -17,9 +17,10 @@ interface Props {
   onRate: (by: -1 | 1) => void;
   done: boolean;
   onDone: () => void;
+  onTranslate: () => void;
 }
 
-export default function PostCardView({ post, level, lookup, onWordTap, onRate, done, onDone }: Props) {
+export default function PostCardView({ post, level, lookup, onWordTap, onRate, done, onDone, onTranslate }: Props) {
   const [rated, setRated] = useState(false);
 
   const rate = (by: -1 | 1) => {
@@ -38,7 +39,7 @@ export default function PostCardView({ post, level, lookup, onWordTap, onRate, d
         className="text-lg leading-relaxed text-gray-800"
       />
 
-      <TranslateFooter text={post.text}>
+      <TranslateFooter text={post.text} onTranslate={onTranslate}>
         {rated ? (
           <span className="py-2 text-gray-600" role="status">Next posts: {level}</span>
         ) : (
