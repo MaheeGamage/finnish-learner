@@ -15,24 +15,24 @@ export type Frequency = (typeof FREQUENCIES)[number];
 export const SET_SIZES = [3, 5, 10] as const;
 export type SetSize = (typeof SET_SIZES)[number];
 
-/** Questions about the reader's own words after each post. */
-export const WORDS_PER_POST = [0, 1, 2, 3] as const;
-export type WordsPerPost = (typeof WORDS_PER_POST)[number];
+/** The reader's own words practised after each text. */
+export const WORDS_PER_TEXT = [0, 1, 2, 3] as const;
+export type WordsPerText = (typeof WORDS_PER_TEXT)[number];
 
-/** Questions about the reader's own words at the end of a story part. */
-export const WORDS_PER_PART = [0, 3, 5, 10] as const;
-export type WordsPerPart = (typeof WORDS_PER_PART)[number];
+/** How to practise them: the flashcards of the Test page, or questions with a right answer. */
+export const PRACTICES = ['cards', 'questions'] as const;
+export type Practice = (typeof PRACTICES)[number];
 
 export interface FeedPreferences {
-  /** Open with the story from the reader's sheet, when there is a part to read. */
+  /** Open with the story from the reader's sheet, when there is something left to read. */
   story: boolean;
-  wordsPerPart: WordsPerPart;
   layout: Layout;
-  /** Posts in one set, before the finish line. */
+  /** Texts in one set, before the finish line. */
   setSize: SetSize;
-  /** How many questions about the reader's words follow each post. */
-  wordsPerPost: WordsPerPost;
-  /** Which ways of asking about a word to use. Never empty. */
+  /** How many of the reader's words follow each text. */
+  wordsPerText: WordsPerText;
+  practice: Practice;
+  /** Which ways of asking about a word to use, when practising with questions. Never empty. */
   questionKinds: QuestionKind[];
   /** How often a post is also followed by a question about the post itself. */
   postChecks: Frequency;
@@ -44,10 +44,10 @@ export interface FeedPreferences {
 
 export const DEFAULT_PREFERENCES: FeedPreferences = {
   story: true,
-  wordsPerPart: 5,
   layout: 'scroll',
   setSize: 5,
-  wordsPerPost: 2,
+  wordsPerText: 1,
+  practice: 'cards',
   questionKinds: [...QUESTION_KINDS],
   postChecks: 0,
   autoLevel: true,
@@ -70,10 +70,10 @@ export function parsePreferences(raw: unknown): FeedPreferences | null {
   const d = DEFAULT_PREFERENCES;
   return {
     story: typeof data.story === 'boolean' ? data.story : d.story,
-    wordsPerPart: WORDS_PER_PART.find((v) => v === data.wordsPerPart) ?? d.wordsPerPart,
     layout: LAYOUTS.find((v) => v === data.layout) ?? d.layout,
     setSize: SET_SIZES.find((v) => v === data.setSize) ?? d.setSize,
-    wordsPerPost: WORDS_PER_POST.find((v) => v === data.wordsPerPost) ?? d.wordsPerPost,
+    wordsPerText: WORDS_PER_TEXT.find((v) => v === data.wordsPerText) ?? d.wordsPerText,
+    practice: PRACTICES.find((v) => v === data.practice) ?? d.practice,
     questionKinds: someOf(QUESTION_KINDS, data.questionKinds),
     postChecks: FREQUENCIES.find((v) => v === data.postChecks) ?? d.postChecks,
     autoLevel: typeof data.autoLevel === 'boolean' ? data.autoLevel : d.autoLevel,

@@ -1,9 +1,9 @@
 import { LEVELS, type Level, type Post } from '../../content/posts/types.ts';
 import type { FeedPreferences, Frequency } from '../preferences.ts';
-import type { Check, FeedCard, WordQuiz } from '../types.ts';
+import type { Check, FeedCard, TextCard, WordQuiz } from '../types.ts';
 
-/** What follows a post, and how often. */
-export type Rhythm = Pick<FeedPreferences, 'postChecks' | 'wordsPerPost'>;
+/** What follows a text, and how often. */
+export type Rhythm = Pick<FeedPreferences, 'postChecks' | 'wordsPerText'>;
 
 const isTurn = (every: Frequency, posts: number): boolean => every !== 0 && posts % every === 0;
 
@@ -38,31 +38,35 @@ export function repickAfter(
   return [...kept, ...pickPosts(posts, level, skip, batch.length - kept.length)];
 }
 
-/** The questions about the reader's words that follow the `index`th post. */
-export function questionCards(quiz: WordQuiz, postId: string | undefined, index: number, perPost: number): FeedCard[] {
+/** The reader's words that follow the `index`th text. */
+function wordCards(quiz: WordQuiz, index: number, perText: number): FeedCard[] {
   if (quiz.status === 'none') return index === 0 ? [{ kind: 'notice', id: 'notice', reason: quiz.reason }] : [];
   if (quiz.status === 'off') return [];
-  return Array.from({ length: perPost }, (_, i) => index * perPost + i).flatMap((slot) => {
+  return Array.from({ length: perText }, (_, i) => index * perText + i).flatMap((slot): FeedCard[] => {
+    const id = `word:${slot}`;
     // While loading, every slot is held open, so the cards below don't move when the words arrive.
-    const question = quiz.status === 'ready' ? quiz.questions[slot] : null;
-    return question === undefined ? [] : [{ kind: 'question' as const, id: `question:${slot}`, postId, question }];
+    if (quiz.status === 'loading') return [{ kind: 'loading', id }];
+    const exercise = quiz.exercises[slot];
+    return exercise ? [{ id, ...exercise }] : [];
   });
 }
 
-/** Lays a batch out as cards: posts, each with its questions in the chosen rhythm, and a finish line. */
+/** Lays a set out as cards: texts, each with its questions in the chosen rhythm, and a finish line. */
 export function buildCards(
-  batch: Post[],
+  texts: TextCard[],
   checkFor: (post: Post) => Check | null,
   quiz: WordQuiz,
   rhythm: Rhythm,
 ): FeedCard[] {
-  const cards: FeedCard[] = [];
-  batch.forEach((post, i) => {
-    cards.push({ kind: 'post', id: post.id, post });
-    const check = isTurn(rhythm.postChecks, i + 1) ? checkFor(post) : null;
-    if (check) cards.push({ kind: 'check', id: `check:${post.id}`, postId: post.id, about: post.author, check });
-    cards.push(...questionCards(quiz, post.id, i, rhythm.wordsPerPost));
+  const cards = texts.flatMap((text, i): FeedCard[] => {
+    const check = text.kind === 'post' && isTurn(rhythm.postChecks, i + 1) ? checkFor(text.post) : null;
+    return [
+      text,
+      ...(check && text.kind === 'post'
+        ? [{ kind: 'check' as const, id: `check:${text.id}`, about: text.post.author, check }]
+        : []),
+      ...wordCards(quiz, i, rhythm.wordsPerText),
+    ];
   });
-  cards.push({ kind: 'finish', id: 'finish' });
-  return cards;
+  return [...cards, { kind: 'finish', id: 'finish' }];
 }

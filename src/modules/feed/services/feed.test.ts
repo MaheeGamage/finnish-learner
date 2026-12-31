@@ -4,12 +4,10 @@ import { buildCheck, GAP } from './checks.ts';
 import { adaptLevel } from './adaptLevel.ts';
 import { DEFAULT_PREFERENCES, parsePreferences } from '../preferences.ts';
 import { buildCards, pickPosts, repickAfter, shiftLevel } from './batch.ts';
-import { buildPartCards, resumeAt } from './partCards.ts';
 import { DEFAULT_PROGRESS, parseProgress } from '../storage.ts';
 import type { Level, Post } from '../../content/posts/types.ts';
-import type { StoryPart } from '../../story/types.ts';
 import type { WordQuestion } from '../../vocab-test/questions/types.ts';
-import type { WordQuiz } from '../types.ts';
+import type { TextCard, WordQuiz } from '../types.ts';
 
 const post = (id: string, level: Level = 'A1', text = 'Liisa lukee kirjaa puistossa.'): Post => ({
   id, level, text, kind: 'written', author: 'Liisa', emoji: '📖',
@@ -77,18 +75,26 @@ test('changing level replaces what is ahead and keeps what is read', () => {
   assert.equal(ids(next), 'a b d x');
 });
 
-test('questions follow each post in the chosen rhythm, then comes the finish line', () => {
+test('words and questions follow each text in the chosen rhythm, then comes the finish line', () => {
   const check = { prompt: '?', promptLang: 'en' as const, options: ['x'], answer: 'x' };
-  const cards = (quiz: WordQuiz, postChecks: 0 | 1 | 2, wordsPerPost: 0 | 1 | 2) =>
-    ids(buildCards(['a', 'b'].map((id) => post(id)), () => check, quiz, { postChecks, wordsPerPost }));
-  const ready = (count: number): WordQuiz => ({ status: 'ready', questions: Array(count).fill(question) });
+  const texts = ['a', 'b'].map((id): TextCard => ({ kind: 'post', id, post: post(id) }));
+  const cards = (quiz: WordQuiz, postChecks: 0 | 1 | 2, wordsPerText: 0 | 1 | 2) =>
+    ids(buildCards(texts, () => check, quiz, { postChecks, wordsPerText }));
+  const ready = (count: number): WordQuiz => ({ status: 'ready', exercises: Array(count).fill({ kind: 'question', question }) });
 
-  assert.equal(cards(ready(4), 0, 2), 'a question:0 question:1 b question:2 question:3 finish');
-  assert.equal(cards(ready(2), 1, 1), 'a check:a question:0 b check:b question:1 finish');
-  assert.equal(cards(ready(1), 2, 1), 'a question:0 b check:b finish', 'fewer words than places');
-  assert.equal(cards({ status: 'loading' }, 0, 1), 'a question:0 b question:1 finish', 'places are held while loading');
-  assert.equal(cards({ status: 'none', reason: 'no-sheet' }, 0, 2), 'a notice b finish', 'said once, not after every post');
+  assert.equal(cards(ready(2), 0, 1), 'a word:0 b word:1 finish');
+  assert.equal(cards(ready(4), 1, 2), 'a check:a word:0 word:1 b check:b word:2 word:3 finish');
+  assert.equal(cards(ready(1), 2, 1), 'a word:0 b check:b finish', 'fewer words than places');
+  assert.equal(cards({ status: 'loading' }, 0, 1), 'a word:0 b word:1 finish', 'places are held while loading');
+  assert.equal(cards({ status: 'none', reason: 'no-sheet' }, 0, 2), 'a notice b finish', 'said once, not after every text');
   assert.equal(cards({ status: 'off' }, 0, 0), 'a b finish');
+});
+
+test('story texts are never followed by questions about posts', () => {
+  const part = { rowNumber: 2, id: 'm-1', story: 'Metsä', title: '', text: 'Yksi.', done: false };
+  const check = { prompt: '?', promptLang: 'en' as const, options: ['x'], answer: 'x' };
+  const cards = buildCards([{ kind: 'story', id: 's', part }], () => check, { status: 'off' }, { postChecks: 1, wordsPerText: 0 });
+  assert.equal(ids(cards), 's finish');
 });
 
 test('the level follows results: up when easy, down when hard, unchanged otherwise', () => {
@@ -105,8 +111,8 @@ test('the level follows results: up when easy, down when hard, unchanged otherwi
 test('stored preferences are checked field by field', () => {
   assert.equal(parsePreferences('x'), null);
   assert.deepEqual(parsePreferences({}), DEFAULT_PREFERENCES);
-  assert.deepEqual(parsePreferences({ layout: 'steps', setSize: 400, wordsPerPost: 0, questionKinds: ['type', 7], kinds: ['news', 'spam'] }), {
-    ...DEFAULT_PREFERENCES, layout: 'steps', wordsPerPost: 0, questionKinds: ['type'], kinds: ['news'],
+  assert.deepEqual(parsePreferences({ layout: 'steps', setSize: 400, wordsPerText: 0, questionKinds: ['type', 7], kinds: ['news', 'spam'] }), {
+    ...DEFAULT_PREFERENCES, layout: 'steps', wordsPerText: 0, questionKinds: ['type'], kinds: ['news'],
   });
   assert.deepEqual(parsePreferences({ kinds: [] })?.kinds, DEFAULT_PREFERENCES.kinds, 'never no posts at all');
 });
@@ -116,33 +122,4 @@ test('stored progress survives bad data field by field', () => {
   assert.deepEqual(parseProgress('{oops'), DEFAULT_PROGRESS);
   assert.deepEqual(parseProgress('{"level":"A2","done":["a",3]}'), { level: 'A2', done: ['a'] });
   assert.deepEqual(parseProgress('{"level":"C9","done":["a"]}'), { level: 'A1', done: ['a'] });
-});
-
-const storyPart = (text: string, place = 0): StoryPart => ({ rowNumber: 5, story: 'Metsä', title: 'Osa 1', text, place, done: false });
-const STORY = `${'Matti kävelee metsässä koko päivän. '.repeat(16)}
-? Missä Matti kävelee? | metsässä | kotona
-Sitten hän nukkuu.`;
-
-test('a story part is cut into short cards, each question after its text, own words last', () => {
-  const cards = buildPartCards(storyPart(STORY), { status: 'ready', questions: [question] }, 5);
-  assert.equal(ids(cards), 'part:5:1 part:5:2 check:5:1 part:5:3 question:0 finish');
-  const badges = cards.flatMap((card) => (card.kind === 'story' ? [card.piece.badge] : []));
-  assert.deepEqual(badges, ['1 of 3', '2 of 3', '3 of 3']);
-});
-
-test('a note in brackets is never cut in two', () => {
-  const note = '(He is lost. Nobody knows. It gets dark!)';
-  const cards = buildPartCards(storyPart(`${'Matti kävelee metsässä nyt. '.repeat(11)}\n${note}`), { status: 'off' }, 0);
-  assert.ok(cards.some((card) => card.kind === 'story' && card.piece.text.split('\n').includes(note)));
-});
-
-test('a part opens at the card reached last time', () => {
-  const at = (place: number) => {
-    const part = storyPart(STORY, place);
-    return resumeAt(part, buildPartCards(part, { status: 'off' }, 0));
-  };
-  assert.equal(at(0), undefined);
-  assert.equal(at(1), undefined);
-  assert.equal(at(2), 'part:5:2');
-  assert.equal(at(9), 'part:5:3', 'the text became shorter since');
 });

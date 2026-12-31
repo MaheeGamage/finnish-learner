@@ -1,61 +1,85 @@
 import { getSheetsClient } from '@/lib/googleSheetsClient';
-import { STORY_TAB } from '@/modules/vocab-store/adapters/tabs';
+import { CONTENT_TAB, FEED_TAB } from '@/modules/vocab-store/adapters/tabs';
 import { columnLetter } from '@/modules/vocab-store/adapters/sheetRows';
 import type { StoryRepository } from '../ports/StoryRepository';
 import type { StoryPart } from '../types';
-import { formatReadCell, isAhead, parseReadCell } from '../readCell';
 
-const cell = (row: unknown[], column: number): string => (column < 0 ? '' : String(row[column] ?? ''));
+/** A tab's rows below the header, with cells found by header, so the order of columns is free. */
+interface Tab {
+  rows: unknown[][];
+  width: number;
+  column: (header: string) => number;
+  cell: (row: unknown[], header: string) => string;
+}
+
+function toTab(values: unknown[][] | null | undefined): Tab {
+  const [headers = [], ...rows] = values ?? [];
+  const names = headers.map((header) => String(header).trim().toLowerCase());
+  const column = (header: string) => names.indexOf(header);
+  const cell = (row: unknown[], header: string) => String(row[column(header)] ?? '').trim();
+  return { rows, width: headers.length, column, cell };
+}
 
 /**
- * The story in the sheet's `Feed` tab (decision 007). Columns are found by header, so their order is
- * free. `Text` is the only one needed. The app writes nothing but `Read`, and adds it if it's missing.
+ * The story in the learner's sheet (decision 007). `Content` holds the texts, each with an `ID`.
+ * `Feed` lists those ids as `Item`, in the order to read them. The app writes nothing but `Done` in
+ * `Feed`, and adds that column if it's missing.
  */
 export function createGoogleSheetsStoryRepository(spreadsheetId: string): StoryRepository {
-  const readTab = async () => {
+  const readTabs = async (wanted: string[]) => {
     const sheets = await getSheetsClient();
     const meta = await sheets.spreadsheets.get({ spreadsheetId });
-    if (!meta.data.sheets?.some((sheet) => sheet.properties?.title === STORY_TAB)) return null;
-
-    const res = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${STORY_TAB}'!A1:Z` });
-    const [headers = [], ...rows] = res.data.values ?? [];
-    const names = headers.map((header) => String(header).trim().toLowerCase());
-    const column = (name: string) => names.indexOf(name);
-    if (column('text') < 0) return null;
-    return { sheets, headers, rows, column };
+    const titles = meta.data.sheets?.map((sheet) => sheet.properties?.title);
+    if (!wanted.every((title) => titles?.includes(title))) return null;
+    const tabs = await Promise.all(
+      wanted.map(async (title) => {
+        const res = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${title}'!A1:Z` });
+        return toTab(res.data.values);
+      }),
+    );
+    return { sheets, tabs };
   };
 
   return {
     async list() {
-      const tab = await readTab();
-      if (!tab) return [];
-      const { rows, column } = tab;
-      return rows
-        .map((row, i): StoryPart => ({
-          rowNumber: i + 2,
-          story: cell(row, column('story')).trim(),
-          title: cell(row, column('title')).trim(),
-          text: cell(row, column('text')),
-          ...parseReadCell(cell(row, column('read'))),
-        }))
-        .filter((part) => part.text.trim());
+      const found = await readTabs([FEED_TAB, CONTENT_TAB]);
+      if (!found) return [];
+      const [feed, content] = found.tabs;
+      const contentById = new Map(content.rows.map((row) => [content.cell(row, 'id'), row]));
+      return feed.rows.flatMap((row, i): StoryPart[] => {
+        const id = feed.cell(row, 'item');
+        const source = id ? contentById.get(id) : undefined;
+        const text = source ? content.cell(source, 'text') : '';
+        // Nothing to show: an empty row, or an id that isn't in `Content`.
+        if (!source || !text) return [];
+        return [
+          {
+            rowNumber: i + 2,
+            id,
+            story: content.cell(source, 'story'),
+            title: content.cell(source, 'title'),
+            text,
+            // Any text counts, so a date typed by hand, or an "x" to skip a row, works too.
+            done: feed.cell(row, 'done') !== '',
+          },
+        ];
+      });
     },
 
-    async saveProgress({ rowNumber, text }, progress) {
-      const tab = await readTab();
-      if (!tab) return false;
-      const { sheets, headers, rows, column } = tab;
-      const hasText = (row?: unknown[]) => row !== undefined && cell(row, column('text')) === text;
-      // The row may have moved since the part was opened. Never write next to another text.
-      const index = hasText(rows[rowNumber - 2]) ? rowNumber - 2 : rows.findIndex(hasText);
+    async markDone({ rowNumber, id }) {
+      const found = await readTabs([FEED_TAB]);
+      if (!found) return false;
+      const { sheets, tabs: [feed] } = found;
+      const isItem = (row?: unknown[]) => row !== undefined && feed.cell(row, 'item') === id;
+      // The row may have moved since it was shown. Never write next to another item.
+      const index = isItem(feed.rows[rowNumber - 2]) ? rowNumber - 2 : feed.rows.findIndex(isItem);
       if (index < 0) return false;
+      if (feed.cell(feed.rows[index], 'done')) return true; // done before, maybe on another device: keep that date
 
-      const readColumn = column('read');
-      if (!isAhead(progress, cell(rows[index], readColumn))) return true;
-
-      const letter = columnLetter(readColumn < 0 ? headers.length : readColumn);
-      const data = [{ range: `'${STORY_TAB}'!${letter}${index + 2}`, values: [[formatReadCell(progress, new Date())]] }];
-      if (readColumn < 0) data.push({ range: `'${STORY_TAB}'!${letter}1`, values: [['Read']] });
+      const doneColumn = feed.column('done');
+      const letter = columnLetter(doneColumn < 0 ? feed.width : doneColumn);
+      const data = [{ range: `'${FEED_TAB}'!${letter}${index + 2}`, values: [[new Date().toISOString()]] }];
+      if (doneColumn < 0) data.push({ range: `'${FEED_TAB}'!${letter}1`, values: [['Done']] });
       await sheets.spreadsheets.values.batchUpdate({
         spreadsheetId,
         requestBody: { valueInputOption: 'RAW', data },

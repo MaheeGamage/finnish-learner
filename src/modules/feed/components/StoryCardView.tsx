@@ -1,25 +1,29 @@
 'use client';
 
+import { useMemo } from 'react';
 import { TappableText, type WordLookup, type WordTap } from '@/modules/reader';
-import { isNote, meaningIn } from '@/modules/story';
-import type { StoryPiece } from '../types';
+import { isNote, meaningIn, parseText, type StoryPart } from '@/modules/story';
 import Card, { CardHeader } from './Card';
+import DoneButton from './DoneButton';
 import TranslateFooter from './TranslateFooter';
 
 interface Props {
-  piece: StoryPiece;
+  part: StoryPart;
   lookup: WordLookup | null;
   onWordTap: (tap: WordTap) => void;
+  done: boolean;
+  onDone: () => void;
 }
 
-/** A piece of the reader's story. Notes in English are set apart, and can't be tapped. */
-export default function StoryCardView({ piece, lookup, onWordTap }: Props) {
-  const { id, author, badge, text, meanings } = piece;
+/** One text of the reader's story. Notes in English are set apart, and can't be tapped. */
+export default function StoryCardView({ part, lookup, onWordTap, done, onDone }: Props) {
+  const { text, meanings } = useMemo(() => parseText(part.text), [part.text]);
   const paragraphs = text.split('\n').filter((line) => line.trim());
   const finnish = paragraphs.filter((paragraph) => !isNote(paragraph)).join('\n');
+  const title = part.title || part.story || 'My story';
   return (
     <Card>
-      <CardHeader emoji="📖" author={author} badge={badge} />
+      <CardHeader emoji="📖" title={title} subtitle={part.story === title ? undefined : part.story} />
       <div className="space-y-3">
         {paragraphs.map((paragraph, i) =>
           isNote(paragraph) ? (
@@ -29,7 +33,7 @@ export default function StoryCardView({ piece, lookup, onWordTap }: Props) {
           ) : (
             <TappableText
               key={i}
-              id={`${id}:${i}`}
+              id={`${part.rowNumber}:${i}`}
               text={paragraph}
               lookup={lookup}
               onWordTap={onWordTap}
@@ -39,7 +43,9 @@ export default function StoryCardView({ piece, lookup, onWordTap }: Props) {
           ),
         )}
       </div>
-      {finnish && <TranslateFooter text={finnish} />}
+      <TranslateFooter text={finnish}>
+        <DoneButton done={done} onDone={onDone} />
+      </TranslateFooter>
     </Card>
   );
 }

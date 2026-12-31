@@ -37,7 +37,7 @@ export default function FinishCardView({ finish, score, missed, lookedUp }: Prop
         </div>
       )}
       {lookedUp.length > 0 && <LookedUpWords words={lookedUp} />}
-      {finish.note && <p className="mt-4 text-gray-700">{finish.note}</p>}
+      {finish.notes.map((note) => <p key={note} className="mt-4 text-gray-700">{note}</p>)}
       <div className="mt-5 space-y-2">
         <button type="button" onClick={main.run} className={`${BUTTON} bg-indigo-600 text-white hover:bg-indigo-700`}>
           {main.label}

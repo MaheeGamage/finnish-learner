@@ -6,7 +6,7 @@ A personal Finnish learning app — read Finnish text with interactive word-by-w
 
 ## Features
 
-- **Feed**: the first page. Carries on with your story from your Google Sheet, on any device, or shows short posts at your level. Each is followed by questions, also about your own words. See [docs/story-feed.md](docs/story-feed.md)
+- **Feed**: the first page. Short texts of your story from your Google Sheet, on any device, or short posts at your level. Each is followed by a flashcard with one of your own words. See [docs/story-feed.md](docs/story-feed.md)
 - **Reader** (`/read`): translate any text while you read it:
   - **Hover translation** — hover over any word to see its translation in a tooltip
   - **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen

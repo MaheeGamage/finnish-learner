@@ -8,16 +8,16 @@ goal: "[[003-bite-size-learning]]"
 Open the app and carry on with the story, on any device.
 
 - The feed is the first page. The reader moved to `/read`
-- It opens with the next unread part from the sheet's `Feed` tab, at the card reached last time
-- Questions about the text come right after it, questions about own words at the end
-- Looked-up words can be added to the sheet at the end of a part
+- It opens with the next texts from the sheet that aren't done yet
+- One flashcard with an own word follows each text
+- Looked-up words can be added to the sheet at the end of a set
 
 ## Done when
-Mahee has read a part on one device and carried on from there on another.
+Mahee has read a text on one device and carried on from there on another.
 
 ## Outputs
-- [story module](../../src/modules/story/), reading parts and saving the place
-- [docs/story-feed.md](../../docs/story-feed.md), how to write a part, with instructions for an AI
+- [story module](../../src/modules/story/), reading texts and marking them done
+- [docs/story-feed.md](../../docs/story-feed.md), how to write a text, with instructions for an AI
 - [[007-story-in-the-sheet]]
 
 ## Log
@@ -31,3 +31,13 @@ Mahee has read a part on one device and carried on from there on another.
   - Old `/#text=` links still open the reader.
 - 2026-12-30: Next: an AI adds parts on a schedule. Then a `Log` tab with every answer and lookup, so
   new parts can follow mistakes [ai].
+- 2026-12-31: Mahee tried it: expected one item per row, was moved on by a refresh, and wants the
+  original flashcards first, then the rest step by step. Later: texts in a `Content` tab with an ID,
+  and `Feed` refers to them [human].
+- 2026-12-31: Step 1 replaces the choices above [ai].
+  - One short text per card, done only when tapping Done. Scrolling and refreshing change nothing.
+  - One flashcard after each text, graded as on the Test page. The four kinds of question are off by
+    default, in Settings.
+  - Questions about a text are not shown for now. They become items of their own in step 3.
+- 2026-12-31: Next, each after Mahee has tried the one before: step 2, a `Log` tab with what was
+  answered. Step 3, questions as items in `Feed`. Then an AI that adds texts on a schedule [ai].

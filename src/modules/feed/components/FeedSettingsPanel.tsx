@@ -3,7 +3,16 @@
 import { setUserOverride, useClientConfig } from '@/config/config.client';
 import type { PostKind } from '@/modules/content';
 import { QUESTION_KINDS, type QuestionKind } from '@/modules/vocab-test';
-import { FREQUENCIES, LAYOUTS, SET_SIZES, WORDS_PER_PART, WORDS_PER_POST, type FeedPreferences, type Frequency } from '../preferences';
+import {
+  FREQUENCIES,
+  LAYOUTS,
+  PRACTICES,
+  SET_SIZES,
+  WORDS_PER_TEXT,
+  type FeedPreferences,
+  type Frequency,
+  type Practice,
+} from '../preferences';
 // Not the content barrel: it also exports file readers, which can't be bundled for the browser.
 import { POST_KINDS } from '../../content/posts/types';
 import Choice from './Choice';
@@ -16,6 +25,8 @@ const KIND_LABEL: Record<PostKind, string> = {
   story: 'Library stories (A2)',
   news: 'Yle easy news (B1)',
 };
+
+const PRACTICE_LABEL: Record<Practice, string> = { cards: 'Flashcards', questions: 'Questions' };
 
 const QUESTION_LABEL: Record<QuestionKind, string> = {
   meaning: 'Choose the meaning',
@@ -32,7 +43,7 @@ export default function FeedSettingsPanel() {
 
   return (
     <div className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white px-5 shadow-sm sm:px-6">
-      <Row title="My story" hint="Opens the feed with the next part of the story in your sheet’s “Feed” tab.">
+      <Row title="My story" hint="Opens with what comes next in your sheet’s “Feed” tab.">
         <Choice
           label="My story"
           options={['first', 'off'] as const}
@@ -41,30 +52,30 @@ export default function FeedSettingsPanel() {
           labelOf={(v) => (v === 'first' ? 'First' : 'Off')}
         />
       </Row>
-      {preferences.story && (
-        <Row title="My words after a story part" hint="Questions made from the words in your sheet.">
-          <Choice
-            label="Questions about my words after a story part"
-            options={WORDS_PER_PART}
-            value={preferences.wordsPerPart}
-            onChange={(wordsPerPart) => save({ wordsPerPart })}
-            labelOf={(v) => (v === 0 ? 'None' : String(v))}
-          />
-        </Row>
-      )}
-      <Row title="Posts in a set" hint="Short posts, for when there is no story part to read.">
-        <Choice label="Posts in a set" options={SET_SIZES} value={preferences.setSize} onChange={(setSize) => save({ setSize })} />
+      <Row title="Texts in a set" hint="How many to show before a break.">
+        <Choice label="Texts in a set" options={SET_SIZES} value={preferences.setSize} onChange={(setSize) => save({ setSize })} />
       </Row>
-      <Row title="My words after a post" hint="Questions made from the words in your sheet. Needs sign-in.">
+      <Row title="My words after each text" hint="Words from your sheet that are due. Needs sign-in.">
         <Choice
-          label="Questions about my words after each post"
-          options={WORDS_PER_POST}
-          value={preferences.wordsPerPost}
-          onChange={(wordsPerPost) => save({ wordsPerPost })}
+          label="My words after each text"
+          options={WORDS_PER_TEXT}
+          value={preferences.wordsPerText}
+          onChange={(wordsPerText) => save({ wordsPerText })}
           labelOf={(v) => (v === 0 ? 'None' : String(v))}
         />
       </Row>
-      {(preferences.wordsPerPost > 0 || (preferences.story && preferences.wordsPerPart > 0)) && (
+      {preferences.wordsPerText > 0 && (
+        <Row title="Practise my words with" hint="Flashcards are the ones from the Test page.">
+          <Choice
+            label="Practise my words with"
+            options={PRACTICES}
+            value={preferences.practice}
+            onChange={(practice) => save({ practice })}
+            labelOf={(v) => PRACTICE_LABEL[v]}
+          />
+        </Row>
+      )}
+      {preferences.wordsPerText > 0 && preferences.practice === 'questions' && (
         <Row title="Kinds of question" hint="New words get easier ones, words you know well harder ones. Keep at least one.">
           <Checklist
             options={QUESTION_KINDS}

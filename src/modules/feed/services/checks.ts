@@ -58,7 +58,7 @@ function gapCheck(post: Post, pool: Post[]): Check | null {
 }
 
 /** A written question, with its options in an order that is the same on every render and visit. */
-export const checkFrom = ({ prompt, lang, options }: PostQuestion, seed: string): Check => ({
+const checkFrom = ({ prompt, lang, options }: PostQuestion, seed: string): Check => ({
   prompt,
   promptLang: lang,
   options: shuffled(options, seed),

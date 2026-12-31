@@ -32,8 +32,8 @@ export default function Feed({ posts }: { posts: Post[] }) {
   return (
     <div className="mx-auto w-full max-w-xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        {feed.part ? (
-          <h2 className="min-w-0 flex-1 text-lg font-semibold text-gray-900">{feed.part.title || 'My story'}</h2>
+        {feed.isStory ? (
+          <h2 className="min-w-0 flex-1 text-lg font-semibold text-gray-900">My story</h2>
         ) : (
           <Choice label="Level" options={LEVELS} value={feed.level} onChange={(level) => feed.changeLevel(level)} />
         )}
@@ -53,7 +53,7 @@ export default function Feed({ posts }: { posts: Post[] }) {
 
       {feed.caughtUp && (
         <p className="mb-4 rounded-2xl bg-indigo-50 px-5 py-3 text-gray-800">
-          You’ve read all of your story. New parts in your sheet show up here first.
+          You’ve read all of your story. New texts in your sheet show up here first.
         </p>
       )}
 
@@ -72,9 +72,9 @@ export default function Feed({ posts }: { posts: Post[] }) {
         <View
           key={feed.setId}
           cards={feed.cards}
-          startAt={feed.startAt}
-          onReach={feed.reach}
-          renderCard={(card) => <FeedCardView card={card} feed={feed} lookup={lookup} onWordTap={toggle} />}
+          renderCard={(card, next) => (
+            <FeedCardView card={card} feed={feed} lookup={lookup} onWordTap={toggle} onNext={next} />
+          )}
         />
       )}
     </div>

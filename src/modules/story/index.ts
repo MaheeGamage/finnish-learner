@@ -1,11 +1,11 @@
 /**
  * story — public API
- * The longer story the learner is reading, a part at a time, kept in their own sheet together with
- * how far they got. That makes it the same on every device. Anyone, or any AI, can write the parts:
- * the format is in docs/story-feed.md.
+ * The longer story the learner is reading, one short text at a time, kept in their own sheet together
+ * with what they have read. That makes it the same on every device. Anyone, or any AI, can write the
+ * texts: the format is in docs/story-feed.md.
  */
 
-export { fetchStory, saveStoryProgress } from './client';
-export { parsePart, isNote, meaningIn } from './parsePart';
-export type { Meaning, Section } from './parsePart';
-export type { PartRef, Progress, StoryPart, StoryResponse } from './types';
+export { fetchStory, saveStoryDone } from './client';
+export { parseText, isNote, meaningIn } from './parseText';
+export type { Meaning } from './parseText';
+export type { StoryPart, StoryResponse } from './types';

@@ -1,15 +1,19 @@
 import type { Post } from '@/modules/content';
-import type { Meaning } from '@/modules/story';
-import type { LoadFailure, WordQuestion } from '@/modules/vocab-test';
+import type { StoryPart } from '@/modules/story';
+import type { LoadFailure, QuizCard, WordQuestion } from '@/modules/vocab-test';
 
-/** Why there are no questions about the reader's words. `empty`: nothing in the sheet is due. */
-export type NoQuestions = LoadFailure | 'empty';
+/** Why there are none of the reader's words. `empty`: nothing in the sheet is due. */
+export type NoWords = LoadFailure | 'empty';
 
-/** The questions for the current set of cards. */
+/** One of the reader's words to practise: a flashcard to grade, or a question with a right answer. */
+export type Exercise = { kind: 'flashcard'; quizCard: QuizCard } | { kind: 'question'; question: WordQuestion };
+
+/** The words to practise in the current set. */
 export type WordQuiz =
-  | { status: 'off' | 'loading' }
-  | { status: 'ready'; questions: WordQuestion[] }
-  | { status: 'none'; reason: NoQuestions };
+  | { status: 'off' }
+  | { status: 'loading' }
+  | { status: 'ready'; exercises: Exercise[] }
+  | { status: 'none'; reason: NoWords };
 
 /** One question about a text, with its options already in display order. */
 export interface Check {
@@ -21,29 +25,20 @@ export interface Check {
   answer: string;
 }
 
-/** A piece of a story part, short enough for one card. */
-export interface StoryPiece {
-  id: string;
-  /** Name of the story, or of the part when the story has none. */
-  author: string;
-  /** Like "2 of 6". */
-  badge: string;
-  text: string;
-  meanings: Meaning[];
-}
+/** Something to read. It counts as read when the reader says so, never by scrolling past it. */
+export type TextCard = { kind: 'post'; id: string; post: Post } | { kind: 'story'; id: string; part: StoryPart };
 
 /**
  * Everything the feed can show. To add a kind: add it here, give it a view in `FeedCardView`, and
- * place it in `buildCards` or `buildPartCards`. The layouts never look at `kind`.
+ * place it in `buildCards`. The layouts never look at `kind`.
  */
 export type FeedCard =
-  | { kind: 'post'; id: string; post: Post }
-  | { kind: 'story'; id: string; piece: StoryPiece }
-  /** `postId` is the post it is about, if it is about one. */
-  | { kind: 'check'; id: string; postId?: string; about: string; check: Check }
-  /** About a word from the reader's sheet. Null while the words are still loading. */
-  | { kind: 'question'; id: string; postId?: string; question: WordQuestion | null }
-  | { kind: 'notice'; id: string; reason: NoQuestions }
+  | TextCard
+  | { kind: 'check'; id: string; about: string; check: Check }
+  | ({ id: string } & Exercise)
+  /** Holds the place of an exercise until the words have loaded. */
+  | { kind: 'loading'; id: string }
+  | { kind: 'notice'; id: string; reason: NoWords }
   | { kind: 'finish'; id: string };
 
 /** A word to look back at when the set is done. */

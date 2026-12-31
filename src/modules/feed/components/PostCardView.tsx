@@ -5,6 +5,7 @@ import type { Post } from '@/modules/content';
 import { TappableText, type WordLookup, type WordTap } from '@/modules/reader';
 import { shiftLevel } from '../services/batch';
 import Card, { CardHeader } from './Card';
+import DoneButton from './DoneButton';
 import TranslateFooter from './TranslateFooter';
 
 interface Props {
@@ -14,9 +15,11 @@ interface Props {
   lookup: WordLookup | null;
   onWordTap: (tap: WordTap) => void;
   onRate: (by: -1 | 1) => void;
+  done: boolean;
+  onDone: () => void;
 }
 
-export default function PostCardView({ post, level, lookup, onWordTap, onRate }: Props) {
+export default function PostCardView({ post, level, lookup, onWordTap, onRate, done, onDone }: Props) {
   const [rated, setRated] = useState(false);
 
   const rate = (by: -1 | 1) => {
@@ -26,7 +29,7 @@ export default function PostCardView({ post, level, lookup, onWordTap, onRate }:
 
   return (
     <Card>
-      <CardHeader emoji={post.emoji} author={post.author} badge={post.level} />
+      <CardHeader emoji={post.emoji} title={post.author} badge={post.level} />
       <TappableText
         id={post.id}
         text={post.text}
@@ -52,6 +55,7 @@ export default function PostCardView({ post, level, lookup, onWordTap, onRate }:
             )}
           </>
         )}
+        <DoneButton done={done} onDone={onDone} />
       </TranslateFooter>
     </Card>
   );

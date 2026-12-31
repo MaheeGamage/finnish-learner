@@ -1,19 +1,19 @@
 'use client';
 
-import type { NoQuestions } from '../types';
+import type { NoWords } from '../types';
 import Card from './Card';
 
-const NOTICE: Record<NoQuestions, { title: string; hint: string; retry?: string }> = {
+const NOTICE: Record<NoWords, { title: string; hint: string; retry?: string }> = {
   unauthenticated: {
-    title: 'Sign in to be quizzed on your own words',
+    title: 'Sign in to practise your own words',
     hint: 'Use “Sign in” in the top bar. You can keep reading without it.',
   },
   'no-sheet': {
-    title: 'Connect your sheet to be quizzed on your own words',
+    title: 'Connect your sheet to practise your own words',
     hint: 'Use “No sheet” in the top bar (in the menu on a phone), then come back here.',
     retry: 'I’ve connected it',
   },
-  error: { title: 'Couldn’t get the words from your sheet', hint: 'Your posts still work.', retry: 'Try again' },
+  error: { title: 'Couldn’t get the words from your sheet', hint: 'You can keep reading.', retry: 'Try again' },
   empty: {
     title: 'No words to practise right now',
     hint: 'Your words come back when they are due. To learn new ones, look them up and add them at the end.',
@@ -21,7 +21,7 @@ const NOTICE: Record<NoQuestions, { title: string; hint: string; retry?: string 
 };
 
 /** Stands where the first question would be, when there are none to ask. */
-export default function NoticeCardView({ reason, onRetry }: { reason: NoQuestions; onRetry: () => void }) {
+export default function NoticeCardView({ reason, onRetry }: { reason: NoWords; onRetry: () => void }) {
   const { title, hint, retry } = NOTICE[reason];
   return (
     <Card>

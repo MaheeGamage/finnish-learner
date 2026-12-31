@@ -7,6 +7,7 @@ import type {
   QuizResultResponse,
   QuizSessionResponse,
 } from './types';
+import type { TuningConfig } from './settings';
 import type { QuestionKind, WordQuestion, WordQuestionsResponse } from './questions/types';
 
 const SHEET_ID_HEADER = 'x-vocab-sheet-id';
@@ -14,7 +15,8 @@ const TUNING_HEADER = 'x-srs-tuning';
 
 // The user's saved SRS settings (task-011), sent to the API so grading/selection use them.
 // A sync read is safe here: `ConfigGate` resolves config before any UI that could start a quiz.
-const tuningHeader = (): string => JSON.stringify(getClientConfig().SRS_TUNING);
+const tuningHeader = (change?: Partial<TuningConfig>): string =>
+  JSON.stringify({ ...getClientConfig().SRS_TUNING, ...change });
 
 export type LoadFailure = 'no-sheet' | 'unauthenticated' | 'error';
 type Failed = { ok: false; reason: LoadFailure };
@@ -23,12 +25,12 @@ export type QuizSessionResult = { ok: true; cards: QuizCard[] } | Failed;
 export type WordQuestionsResult = { ok: true; questions: WordQuestion[] } | Failed;
 
 /** GETs something built from the user's connected sheet. */
-async function getFromSheet<T>(path: string): Promise<{ ok: true; data: T } | Failed> {
+async function getFromSheet<T>(path: string, change?: Partial<TuningConfig>): Promise<{ ok: true; data: T } | Failed> {
   const sheetId = getVocabSheetId();
   if (!sheetId) return { ok: false, reason: 'no-sheet' };
   try {
     const res = await fetch(path, {
-      headers: { [SHEET_ID_HEADER]: sheetId, [TUNING_HEADER]: tuningHeader() },
+      headers: { [SHEET_ID_HEADER]: sheetId, [TUNING_HEADER]: tuningHeader(change) },
     });
     if (res.status === 401) return { ok: false, reason: 'unauthenticated' };
     if (!res.ok) return { ok: false, reason: 'error' };
@@ -38,9 +40,11 @@ async function getFromSheet<T>(path: string): Promise<{ ok: true; data: T } | Fa
   }
 }
 
-// Client → GET /api/quiz/session. Builds the session queue from the user's connected sheet.
-export async function fetchQuizSession(): Promise<QuizSessionResult> {
-  const result = await getFromSheet<QuizSessionResponse>('/api/quiz/session');
+// Client → GET /api/quiz/session. Builds the session queue from the user's connected sheet, with the
+// number of cards from the quiz settings unless `size` is given.
+export async function fetchQuizSession(size?: number): Promise<QuizSessionResult> {
+  const change = size === undefined ? undefined : { sessionSize: size };
+  const result = await getFromSheet<QuizSessionResponse>('/api/quiz/session', change);
   return result.ok ? { ok: true, cards: result.data.cards } : result;
 }
 
