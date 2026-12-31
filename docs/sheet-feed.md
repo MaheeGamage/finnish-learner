@@ -107,8 +107,7 @@ A history that the app writes, one row each time you do something in the feed. A
 >
 > 1. Add the texts at the end of `Content`, each with a new `ID`. At most 50 words each, short sentences, and English notes in brackets for what would be too hard. Over the 5 texts, use 3–5 of my weak words, in different forms, and at most 5 new words. Add `=` lines for words whose meaning depends on the sentence.
 > 2. Add 2–3 questions about them at the end of `Quiz`, each with one right answer that the text makes clear.
-> 3. If a word you want in an `anki:` row isn't in the tab with my words, add it there: `Finnish` in its base form, `Translation`, and the sentence from the text as `Example`. Leave the other columns empty.
-> 4. Add rows at the end of `Feed` in the order I should see them. Put a question after the text it is about, and after every second text an `anki:` row with 2–4 words from the texts just before it, in their base form. Leave `Done` and `Answer` empty.
+> 3. Add rows at the end of `Feed` in the order I should see them. Put a question after the text it is about, and after every second text an `anki:` row with 2–4 words from the texts just before it, in their base form. They needn't be in the tab with my words: don't add them there, I choose that on the card. Leave `Done` and `Answer` empty.
 >
 > Format: https://github.com/MaheeGamage/finnish-learner/blob/main/docs/sheet-feed.md
 
