@@ -5,7 +5,7 @@ import { WordQuestionView } from '@/modules/vocab-test';
 import type { Feed } from '../hooks/useFeed';
 import type { FeedCard, TextCard } from '../types';
 import PostCardView from './PostCardView';
-import StoryCardView from './StoryCardView';
+import TextCardView from './TextCardView';
 import FlashcardView from './FlashcardView';
 import CheckCardView from './CheckCardView';
 import FinishCardView from './FinishCardView';
@@ -40,10 +40,10 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           onDone={() => finishText(card)}
         />
       );
-    case 'story':
+    case 'text':
       return (
-        <StoryCardView
-          part={card.part}
+        <TextCardView
+          item={card.item}
           lookup={lookup}
           onWordTap={onWordTap}
           done={feed.isDone(card)}
@@ -57,7 +57,7 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           about={card.about}
           check={card.check}
           chosen={feed.answers[card.id]}
-          onAnswer={(option) => feed.answer(card.id, option)}
+          onAnswer={(option) => feed.answerCheck(card.id, option)}
           lookup={lookup}
           onWordTap={onWordTap}
         />
@@ -76,7 +76,7 @@ export default function FeedCardView({ card, feed, lookup, onWordTap, onNext }: 
           quizCard={card.quizCard}
           grade={feed.grades[card.id]}
           onGrade={(grade) => {
-            feed.gradeCard(card.id, card.quizCard, grade);
+            feed.gradeWord(card.id, card.quizCard, grade);
             onNext();
           }}
         />

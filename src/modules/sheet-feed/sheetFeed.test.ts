@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isNote, meaningIn, parseText } from './parseText.ts';
+import { nextItems } from './nextItems.ts';
+import { parseQuiz } from './parseQuiz.ts';
+import type { FeedItem } from './types.ts';
 
 const RAW = `Äiti tuo teetä. Tuo on Matti.
 
@@ -36,4 +39,24 @@ test('a word shows what it means in its own sentence', () => {
 test('only a whole paragraph in brackets is a note', () => {
   assert.ok(isNote('(He is lost. Really!)'));
   assert.ok(!isNote('Matti (7) nukkuu.'));
+});
+
+test('a question needs a right answer, a wrong one, and options that differ', () => {
+  assert.deepEqual(parseQuiz('Kuka tuo teetä?', 'Äiti', ['Matti', '', 'karhu']), {
+    prompt: 'Kuka tuo teetä?', lang: 'fi', options: ['Äiti', 'Matti', 'karhu'],
+  });
+  assert.equal(parseQuiz('Who brings tea?', 'Mother', ['Matti'])?.lang, 'en');
+  for (const [prompt, right, wrong] of [['', 'a', ['b']], ['Kuka?', '', ['b']], ['Kuka?', 'a', ['']], ['Kuka?', 'a', ['a']]] as const) {
+    assert.equal(parseQuiz(prompt, right, [...wrong]), null);
+  }
+});
+
+test('a set ends before the next text, so what follows a text stays with it', () => {
+  const kinds = (names: string) =>
+    names.split(' ').map((kind, i) => ({ kind, id: kind, rowNumber: i + 2 }) as unknown as FeedItem);
+  const next = (names: string, count: number) => nextItems(kinds(names), count).map(({ kind }) => kind).join(' ');
+  assert.equal(next('quiz text quiz text anki quiz text quiz', 2), 'quiz text quiz text anki quiz');
+  assert.equal(next('text quiz', 5), 'text quiz');
+  assert.equal(next('anki anki', 1), 'anki anki');
+  assert.equal(nextItems(kinds(Array(50).fill('anki').join(' ')), 5).length, 30);
 });

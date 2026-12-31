@@ -32,8 +32,8 @@ export default function Feed({ posts }: { posts: Post[] }) {
   return (
     <div className="mx-auto w-full max-w-xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        {feed.isStory ? (
-          <h2 className="min-w-0 flex-1 text-lg font-semibold text-gray-900">My story</h2>
+        {feed.isFromSheet ? (
+          <h2 className="min-w-0 flex-1 text-lg font-semibold text-gray-900">My feed</h2>
         ) : (
           <Choice label="Level" options={LEVELS} value={feed.level} onChange={(level) => feed.changeLevel(level)} />
         )}
@@ -53,7 +53,7 @@ export default function Feed({ posts }: { posts: Post[] }) {
 
       {feed.caughtUp && (
         <p className="mb-4 rounded-2xl bg-indigo-50 px-5 py-3 text-gray-800">
-          You’ve read all of your story. New texts in your sheet show up here first.
+          You’ve done everything in your sheet’s feed. New rows there show up here first.
         </p>
       )}
 

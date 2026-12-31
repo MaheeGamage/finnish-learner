@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { buildCheck, GAP } from './checks.ts';
 import { adaptLevel } from './adaptLevel.ts';
 import { DEFAULT_PREFERENCES, parsePreferences } from '../preferences.ts';
-import { buildCards, pickPosts, repickAfter, shiftLevel } from './batch.ts';
+import { buildCards, buildSheetCards, pickPosts, repickAfter, shiftLevel } from './batch.ts';
 import { DEFAULT_PROGRESS, parseProgress } from '../storage.ts';
 import type { Level, Post } from '../../content/posts/types.ts';
 import type { WordQuestion } from '../../vocab-test/questions/types.ts';
-import type { TextCard, WordQuiz } from '../types.ts';
+import type { FeedItem } from '../../sheet-feed/types.ts';
+import type { WordQuiz } from '../types.ts';
 
 const post = (id: string, level: Level = 'A1', text = 'Liisa lukee kirjaa puistossa.'): Post => ({
   id, level, text, kind: 'written', author: 'Liisa', emoji: '📖',
@@ -75,26 +76,40 @@ test('changing level replaces what is ahead and keeps what is read', () => {
   assert.equal(ids(next), 'a b d x');
 });
 
-test('words and questions follow each text in the chosen rhythm, then comes the finish line', () => {
+const ready = (count: number): WordQuiz => ({ status: 'ready', exercises: Array(count).fill({ kind: 'question', question }) });
+
+test('words and questions follow each post in the chosen rhythm, then comes the finish line', () => {
   const check = { prompt: '?', promptLang: 'en' as const, options: ['x'], answer: 'x' };
-  const texts = ['a', 'b'].map((id): TextCard => ({ kind: 'post', id, post: post(id) }));
-  const cards = (quiz: WordQuiz, postChecks: 0 | 1 | 2, wordsPerText: 0 | 1 | 2) =>
-    ids(buildCards(texts, () => check, quiz, { postChecks, wordsPerText }));
-  const ready = (count: number): WordQuiz => ({ status: 'ready', exercises: Array(count).fill({ kind: 'question', question }) });
+  const cards = (quiz: WordQuiz, postChecks: 0 | 1 | 2, wordsPerPost: number) =>
+    ids(buildCards([post('a'), post('b')], () => check, quiz, { postChecks, wordsPerPost }));
 
   assert.equal(cards(ready(2), 0, 1), 'a word:0 b word:1 finish');
   assert.equal(cards(ready(4), 1, 2), 'a check:a word:0 word:1 b check:b word:2 word:3 finish');
   assert.equal(cards(ready(1), 2, 1), 'a word:0 b check:b finish', 'fewer words than places');
   assert.equal(cards({ status: 'loading' }, 0, 1), 'a word:0 b word:1 finish', 'places are held while loading');
-  assert.equal(cards({ status: 'none', reason: 'no-sheet' }, 0, 2), 'a notice b finish', 'said once, not after every text');
+  assert.equal(cards({ status: 'none', reason: 'no-sheet' }, 0, 2), 'a notice b finish', 'said once, not after every post');
   assert.equal(cards({ status: 'off' }, 0, 0), 'a b finish');
 });
 
-test('story texts are never followed by questions about posts', () => {
-  const part = { rowNumber: 2, id: 'm-1', story: 'Metsä', title: '', text: 'Yksi.', done: false };
-  const check = { prompt: '?', promptLang: 'en' as const, options: ['x'], answer: 'x' };
-  const cards = buildCards([{ kind: 'story', id: 's', part }], () => check, { status: 'off' }, { postChecks: 1, wordsPerText: 0 });
-  assert.equal(ids(cards), 's finish');
+test('the sheet decides the order, and words go only where it says anki', () => {
+  const items: FeedItem[] = [
+    { kind: 'text', rowNumber: 2, id: 'm-1', story: 'Metsä', title: '', text: 'Yksi.' },
+    { kind: 'quiz', rowNumber: 3, id: 'q-1', prompt: 'Montako?', lang: 'fi', options: ['yksi', 'kaksi', 'kolme'] },
+    { kind: 'anki', rowNumber: 5, id: 'anki' },
+    { kind: 'text', rowNumber: 6, id: 'm-1', story: 'Metsä', title: '', text: 'Yksi.' },
+    { kind: 'anki', rowNumber: 7, id: 'anki' },
+  ];
+  const kinds = (quiz: WordQuiz) => buildSheetCards(items, quiz).map(({ kind }) => kind).join(' ');
+  assert.equal(ids(buildSheetCards(items, ready(2))), 'row:2 row:3 row:5 row:6 row:7 finish');
+  assert.equal(kinds(ready(2)), 'text check question text question finish');
+  assert.equal(kinds(ready(1)), 'text check question text finish', 'only one word is due');
+  assert.equal(kinds({ status: 'loading' }), 'text check loading text loading finish');
+  assert.equal(kinds({ status: 'none', reason: 'empty' }), 'text check notice text finish');
+
+  const quizCard = buildSheetCards(items, ready(2))[1];
+  assert.ok(quizCard.kind === 'check');
+  assert.equal(quizCard.check.answer, 'yksi');
+  assert.deepEqual([...quizCard.check.options].sort(), ['kaksi', 'kolme', 'yksi']);
 });
 
 test('the level follows results: up when easy, down when hard, unchanged otherwise', () => {

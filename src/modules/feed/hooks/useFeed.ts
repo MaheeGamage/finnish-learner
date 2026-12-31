@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Level, Post } from '@/modules/content';
-import { GAP, judgeAnswer, OUTCOME_GRADE, type Grade, type QuizCard, type WordQuestion } from '@/modules/vocab-test';
+import { GAP, judgeAnswer, OUTCOME_GRADE, type Grade, type KnowledgeItem, type QuizCard, type WordQuestion } from '@/modules/vocab-test';
 import { setUserOverride, useClientConfig } from '@/config/config.client';
 import { buildCheck } from '../services/checks';
 import { adaptLevel } from '../services/adaptLevel';
-import { buildCards, pickPosts, repickAfter, shiftLevel } from '../services/batch';
+import { buildCards, buildSheetCards, cardIdOf, pickPosts, repickAfter, shiftLevel } from '../services/batch';
 import { loadProgress, saveProgress, type FeedProgress } from '../storage';
 import type { Layout } from '../preferences';
-import type { TextCard, WordMeaning } from '../types';
-import { useStory } from './useStory';
+import type { FeedCard, TextCard, WordMeaning } from '../types';
+import { useSheetFeed } from './useSheetFeed';
 import { useWordQuiz } from './useWordQuiz';
 
 /** What the finish card says and offers. The first action is the main one. */
@@ -22,24 +22,24 @@ export interface Finish {
 
 /**
  * All feed state and actions, with no opinion on how it looks. A new design is a new component on
- * top of this hook. It shows one set of cards at a time: the next texts of the reader's story, or
- * short posts when there is none. A text comes back until the reader marks it as done.
+ * top of this hook. It shows one set of cards at a time: what comes next in the feed of the reader's
+ * sheet, or short posts when there is none. What isn't done comes back.
  */
 export function useFeed(allPosts: Post[]) {
   const preferences = useClientConfig((c) => c.FEED_PREFERENCES);
   const { setSize, wordsPerText, practice, questionKinds, postChecks, kinds } = preferences;
   const posts = useMemo(() => allPosts.filter((post) => kinds.includes(post.kind)), [allPosts, kinds]);
 
-  // The reader asked for short posts, though there is story left.
+  // The reader asked for short posts, though there is something left in the sheet.
   const [postsInstead, setPostsInstead] = useState(false);
-  const story = useStory(preferences.story, setSize);
-  const isStory = !postsInstead && story.parts.length > 0;
+  const sheet = useSheetFeed(preferences.story, setSize);
+  const isFromSheet = !postsInstead && sheet.items.length > 0;
 
   const [progress, setProgress] = useState<FeedProgress>(loadProgress);
   const [batch, setBatch] = useState(() => pickPosts(posts, progress.level, new Set(progress.done), setSize));
   const [batchNumber, setBatchNumber] = useState(0);
-  // Ids of story cards marked as done in this set. Posts are in `progress`, the story is in the sheet.
-  const [doneParts, setDoneParts] = useState<ReadonlySet<string>>(new Set());
+  // Ids of the sheet's text cards marked as done in this set. Done posts are in `progress`.
+  const [doneTexts, setDoneTexts] = useState<ReadonlySet<string>>(new Set());
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, Grade>>({});
   // Set when the reader picks a level during the set: their choice then beats the automatic one.
@@ -48,25 +48,36 @@ export function useFeed(allPosts: Post[]) {
 
   useEffect(() => saveProgress(progress), [progress]);
 
-  const texts = useMemo(
-    (): TextCard[] =>
-      isStory
-        ? story.parts.map((part) => ({ kind: 'story', id: `story:${part.rowNumber}`, part }))
-        : batch.map((post) => ({ kind: 'post', id: post.id, post })),
-    [isStory, story.parts, batch],
-  );
-
-  const setId = story.loading ? null : isStory ? `story:${story.loadNumber}` : `posts:${batchNumber}`;
-  const wordCount = texts.length * wordsPerText;
+  const setId = sheet.loading ? null : isFromSheet ? `sheet:${sheet.loadNumber}` : `posts:${batchNumber}`;
+  const wordCount = isFromSheet
+    ? sheet.items.filter(({ kind }) => kind === 'anki').length
+    : batch.length * wordsPerText;
   const { quiz, saveGrade, reload: reloadWords } = useWordQuiz(setId, wordCount, practice, questionKinds);
 
   const cards = useMemo(
-    () => buildCards(texts, (post) => buildCheck(post, allPosts), quiz, { postChecks, wordsPerText }),
-    [texts, allPosts, quiz, postChecks, wordsPerText],
+    () =>
+      isFromSheet
+        ? buildSheetCards(sheet.items, quiz)
+        : buildCards(batch, (post) => buildCheck(post, allPosts), quiz, { postChecks, wordsPerPost: wordsPerText }),
+    [isFromSheet, sheet.items, batch, allPosts, quiz, postChecks, wordsPerText],
   );
 
-  const isDone = (card: TextCard) =>
-    card.kind === 'story' ? doneParts.has(card.id) : progress.done.includes(card.id);
+  /** Cards with nothing to do count as done. */
+  const isDone = (card: FeedCard): boolean => {
+    switch (card.kind) {
+      case 'post':
+        return progress.done.includes(card.id);
+      case 'text':
+        return doneTexts.has(card.id);
+      case 'flashcard':
+        return card.id in grades;
+      case 'check':
+      case 'question':
+        return card.id in answers;
+      default:
+        return true;
+    }
+  };
 
   const markDone = async (card: TextCard) => {
     if (isDone(card)) return;
@@ -75,24 +86,39 @@ export function useFeed(allPosts: Post[]) {
       return;
     }
     // Shown at once, and taken back if it couldn't be saved.
-    setDoneParts((prev) => new Set([...prev, card.id]));
-    if (await story.saveDone(card.part)) return;
-    setDoneParts((prev) => new Set([...prev].filter((id) => id !== card.id)));
+    setDoneTexts((prev) => new Set([...prev, card.id]));
+    if (await sheet.saveDone(card.item)) return;
+    setDoneTexts((prev) => new Set([...prev].filter((id) => id !== card.id)));
   };
 
-  const answer = (cardId: string, option: string) =>
-    setAnswers((prev) => (cardId in prev ? prev : { ...prev, [cardId]: option }));
+  /** Saves an answer in the sheet's feed, if that is where the card comes from. */
+  const saveInFeed = (cardId: string, given: string) => {
+    const item = isFromSheet && sheet.items.find((row) => cardIdOf(row) === cardId);
+    if (item) void sheet.saveDone(item, given);
+  };
+
+  /** Saves how well a word was known: with the word, as the Test page does, and in the feed. */
+  const saveWord = (cardId: string, item: KnowledgeItem, grade: Grade) => {
+    void saveGrade(item, grade);
+    saveInFeed(cardId, `${item.finnish}: ${grade}`);
+  };
+
+  const answerCheck = (cardId: string, option: string) => {
+    if (cardId in answers) return;
+    setAnswers((prev) => ({ ...prev, [cardId]: option }));
+    saveInFeed(cardId, option);
+  };
 
   const answerQuestion = (cardId: string, question: WordQuestion, given: string) => {
     if (cardId in answers) return;
-    answer(cardId, given);
-    void saveGrade(question.item, OUTCOME_GRADE[judgeAnswer(question, given)]);
+    setAnswers((prev) => ({ ...prev, [cardId]: given }));
+    saveWord(cardId, question.item, OUTCOME_GRADE[judgeAnswer(question, given)]);
   };
 
-  const gradeCard = (cardId: string, { item }: QuizCard, grade: Grade) => {
+  const gradeWord = (cardId: string, { item }: QuizCard, grade: Grade) => {
     if (cardId in grades) return;
     setGrades((prev) => ({ ...prev, [cardId]: grade }));
-    void saveGrade(item, grade);
+    saveWord(cardId, item, grade);
   };
 
   /** Moves to `level` now. Posts already read, and those up to `afterId`, stay in place. */
@@ -109,7 +135,7 @@ export function useFeed(allPosts: Post[]) {
   };
 
   const clearSet = () => {
-    setDoneParts(new Set());
+    setDoneTexts(new Set());
     setAnswers({});
     setGrades({});
     setLookedUp([]);
@@ -123,11 +149,11 @@ export function useFeed(allPosts: Post[]) {
     clearSet();
   };
 
-  /** Loads the story afresh, so what was just written, or read on another device, counts. */
-  const openStory = () => {
+  /** Loads the sheet's feed afresh, so what was just written, or done on another device, counts. */
+  const openSheet = () => {
     setPostsInstead(false);
     clearSet();
-    void story.reload();
+    void sheet.reload();
   };
 
   const openPosts = () => {
@@ -157,7 +183,7 @@ export function useFeed(allPosts: Post[]) {
 
   // Only questions about the posts say anything about the reading level.
   const nextLevel =
-    preferences.autoLevel && !levelPicked && !isStory
+    preferences.autoLevel && !levelPicked && !isFromSheet
       ? adaptLevel(progress.level, {
           right: checksRight,
           answered: checkAnswers.length,
@@ -166,21 +192,22 @@ export function useFeed(allPosts: Post[]) {
         })
       : progress.level;
 
-  const left = texts.filter((text) => !isDone(text)).length;
+  // Everything in the sheet's feed waits to be done. Between short posts, only the posts do.
+  const left = cards.filter((card) => (isFromSheet || card.kind === 'post') && !isDone(card)).length;
   const notes: string[] = [];
-  if (left > 0) notes.push(`You haven’t tapped Done on ${left} of these texts, so ${left === 1 ? 'it' : 'they'} will come back.`);
+  if (left > 0) notes.push(`${left} of these ${left === 1 ? 'isn’t done yet, so it' : 'aren’t done yet, so they'} will come back.`);
   if (nextLevel !== progress.level) {
     notes.push(`That looked ${nextLevel > progress.level ? 'easy' : 'hard'}, so the next posts are ${nextLevel}.`);
   }
 
-  const showMore = { label: 'Show more', run: isStory ? openStory : () => startBatch(nextLevel, progress.done) };
+  const showMore = { label: 'Show more', run: isFromSheet ? openSheet : () => startBatch(nextLevel, progress.done) };
   const finish: Finish = {
-    title: left === 0 ? 'Hyvä! You’ve read all of these.' : 'That’s the end of this set.',
+    title: left === 0 ? 'Hyvä! You’ve done all of these.' : 'That’s the end of this set.',
     notes,
     actions: [
       showMore,
-      ...(isStory ? [{ label: 'Read short posts', run: openPosts }] : []),
-      ...(postsInstead ? [{ label: 'Back to my story', run: openStory }] : []),
+      ...(isFromSheet ? [{ label: 'Read short posts', run: openPosts }] : []),
+      ...(postsInstead ? [{ label: 'Back to my feed', run: openSheet }] : []),
     ],
   };
 
@@ -188,8 +215,8 @@ export function useFeed(allPosts: Post[]) {
     /** Null until it's known what to show. */
     setId,
     cards,
-    isStory,
-    caughtUp: story.caughtUp,
+    isFromSheet,
+    caughtUp: sheet.caughtUp,
     level: progress.level,
     layout: preferences.layout,
     answers,
@@ -197,7 +224,7 @@ export function useFeed(allPosts: Post[]) {
     lookedUp,
     /** The reader's own words they didn't know in this set. */
     missed,
-    isEmpty: texts.length === 0,
+    isEmpty: !isFromSheet && batch.length === 0,
     score: {
       right: checksRight + wordAnswers.filter(({ right }) => right).length,
       total: checkAnswers.length + wordAnswers.length,
@@ -205,12 +232,12 @@ export function useFeed(allPosts: Post[]) {
     finish,
     isDone,
     markDone,
-    answer,
+    answerCheck,
     answerQuestion,
-    gradeCard,
-    /** After signing in or connecting a sheet: the story may be there now too. */
+    gradeWord,
+    /** After signing in or connecting a sheet: its feed may be there now too. */
     retry: () => {
-      if (!isStory && preferences.story) void story.reload();
+      if (!isFromSheet && preferences.story) void sheet.reload();
       void reloadWords();
     },
     changeLevel,

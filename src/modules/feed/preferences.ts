@@ -15,7 +15,7 @@ export type Frequency = (typeof FREQUENCIES)[number];
 export const SET_SIZES = [3, 5, 10] as const;
 export type SetSize = (typeof SET_SIZES)[number];
 
-/** The reader's own words practised after each text. */
+/** The reader's own words practised after each short post. */
 export const WORDS_PER_TEXT = [0, 1, 2, 3] as const;
 export type WordsPerText = (typeof WORDS_PER_TEXT)[number];
 
@@ -24,12 +24,12 @@ export const PRACTICES = ['cards', 'questions'] as const;
 export type Practice = (typeof PRACTICES)[number];
 
 export interface FeedPreferences {
-  /** Open with the story from the reader's sheet, when there is something left to read. */
+  /** Open with the feed from the reader's sheet, when there is something left in it. */
   story: boolean;
   layout: Layout;
   /** Texts in one set, before the finish line. */
   setSize: SetSize;
-  /** How many of the reader's words follow each text. */
+  /** How many of the reader's words follow each short post. The sheet's feed has its own order. */
   wordsPerText: WordsPerText;
   practice: Practice;
   /** Which ways of asking about a word to use, when practising with questions. Never empty. */

@@ -40,12 +40,13 @@ export default function FeedSettingsPanel() {
   const preferences = useClientConfig((c) => c.FEED_PREFERENCES);
   const save = (change: Partial<FeedPreferences>) =>
     setUserOverride({ FEED_PREFERENCES: { ...preferences, ...change } });
+  const practisesWords = preferences.story || preferences.wordsPerText > 0;
 
   return (
     <div className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white px-5 shadow-sm sm:px-6">
-      <Row title="My story" hint="Opens with what comes next in your sheet’s “Feed” tab.">
+      <Row title="My feed" hint="Opens with what comes next in your sheet’s “Feed” tab, in the order you gave it.">
         <Choice
-          label="My story"
+          label="My feed"
           options={['first', 'off'] as const}
           value={preferences.story ? 'first' : 'off'}
           onChange={(v) => save({ story: v === 'first' })}
@@ -55,16 +56,16 @@ export default function FeedSettingsPanel() {
       <Row title="Texts in a set" hint="How many to show before a break.">
         <Choice label="Texts in a set" options={SET_SIZES} value={preferences.setSize} onChange={(setSize) => save({ setSize })} />
       </Row>
-      <Row title="My words after each text" hint="Words from your sheet that are due. Needs sign-in.">
+      <Row title="My words after each post" hint="Only for the short posts. In your own feed, put “anki” where you want one.">
         <Choice
-          label="My words after each text"
+          label="My words after each post"
           options={WORDS_PER_TEXT}
           value={preferences.wordsPerText}
           onChange={(wordsPerText) => save({ wordsPerText })}
           labelOf={(v) => (v === 0 ? 'None' : String(v))}
         />
       </Row>
-      {preferences.wordsPerText > 0 && (
+      {practisesWords && (
         <Row title="Practise my words with" hint="Flashcards are the ones from the Test page.">
           <Choice
             label="Practise my words with"
@@ -75,7 +76,7 @@ export default function FeedSettingsPanel() {
           />
         </Row>
       )}
-      {preferences.wordsPerText > 0 && preferences.practice === 'questions' && (
+      {practisesWords && preferences.practice === 'questions' && (
         <Row title="Kinds of question" hint="New words get easier ones, words you know well harder ones. Keep at least one.">
           <Checklist
             options={QUESTION_KINDS}

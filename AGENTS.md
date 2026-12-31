@@ -69,7 +69,7 @@ The app has **two modes**:
 ```
 Browser (Next.js SSR + Client Components)
 │
-├── src/app/page.tsx              ← First page: the feed (src/modules/feed, src/modules/story)
+├── src/app/page.tsx              ← First page: the feed (src/modules/feed, src/modules/sheet-feed)
 ├── src/app/read/page.tsx         ← The reader, manages all its state
 │   ├── ContentSelector           ← Library browser (fetches /api/content)
 │   ├── TranslatableWord[]        ← One per word token in learning mode

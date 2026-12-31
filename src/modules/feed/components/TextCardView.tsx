@@ -2,28 +2,28 @@
 
 import { useMemo } from 'react';
 import { TappableText, type WordLookup, type WordTap } from '@/modules/reader';
-import { isNote, meaningIn, parseText, type StoryPart } from '@/modules/story';
+import { isNote, meaningIn, parseText, type TextItem } from '@/modules/sheet-feed';
 import Card, { CardHeader } from './Card';
 import DoneButton from './DoneButton';
 import TranslateFooter from './TranslateFooter';
 
 interface Props {
-  part: StoryPart;
+  item: TextItem;
   lookup: WordLookup | null;
   onWordTap: (tap: WordTap) => void;
   done: boolean;
   onDone: () => void;
 }
 
-/** One text of the reader's story. Notes in English are set apart, and can't be tapped. */
-export default function StoryCardView({ part, lookup, onWordTap, done, onDone }: Props) {
-  const { text, meanings } = useMemo(() => parseText(part.text), [part.text]);
+/** A text from the reader's sheet. Notes in English are set apart, and can't be tapped. */
+export default function TextCardView({ item, lookup, onWordTap, done, onDone }: Props) {
+  const { text, meanings } = useMemo(() => parseText(item.text), [item.text]);
   const paragraphs = text.split('\n').filter((line) => line.trim());
   const finnish = paragraphs.filter((paragraph) => !isNote(paragraph)).join('\n');
-  const title = part.title || part.story || 'My story';
+  const title = item.title || item.story || 'My text';
   return (
     <Card>
-      <CardHeader emoji="📖" title={title} subtitle={part.story === title ? undefined : part.story} />
+      <CardHeader emoji="📖" title={title} subtitle={item.story === title ? undefined : item.story} />
       <div className="space-y-3">
         {paragraphs.map((paragraph, i) =>
           isNote(paragraph) ? (
@@ -33,7 +33,7 @@ export default function StoryCardView({ part, lookup, onWordTap, done, onDone }:
           ) : (
             <TappableText
               key={i}
-              id={`${part.rowNumber}:${i}`}
+              id={`${item.rowNumber}:${i}`}
               text={paragraph}
               lookup={lookup}
               onWordTap={onWordTap}

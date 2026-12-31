@@ -1,5 +1,5 @@
 import type { Post } from '@/modules/content';
-import type { StoryPart } from '@/modules/story';
+import type { TextItem } from '@/modules/sheet-feed';
 import type { LoadFailure, QuizCard, WordQuestion } from '@/modules/vocab-test';
 
 /** Why there are none of the reader's words. `empty`: nothing in the sheet is due. */
@@ -26,15 +26,15 @@ export interface Check {
 }
 
 /** Something to read. It counts as read when the reader says so, never by scrolling past it. */
-export type TextCard = { kind: 'post'; id: string; post: Post } | { kind: 'story'; id: string; part: StoryPart };
+export type TextCard = { kind: 'post'; id: string; post: Post } | { kind: 'text'; id: string; item: TextItem };
 
 /**
  * Everything the feed can show. To add a kind: add it here, give it a view in `FeedCardView`, and
- * place it in `buildCards`. The layouts never look at `kind`.
+ * place it in `buildCards` or `buildSheetCards`. The layouts never look at `kind`.
  */
 export type FeedCard =
   | TextCard
-  | { kind: 'check'; id: string; about: string; check: Check }
+  | { kind: 'check'; id: string; about?: string; check: Check }
   | ({ id: string } & Exercise)
   /** Holds the place of an exercise until the words have loaded. */
   | { kind: 'loading'; id: string }

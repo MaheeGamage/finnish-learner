@@ -2,7 +2,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../../testing/appImports.mjs';
 import { google } from '../../../testing/fakeGoogle.mjs';
-import type { StoryResponse } from '../../../modules/story/types.ts';
+import type { SheetFeedResponse } from '../../../modules/sheet-feed/types.ts';
 
 process.env.AUTH_GOOGLE_ID ??= 'test';
 process.env.AUTH_GOOGLE_SECRET ??= 'test';
@@ -12,12 +12,12 @@ const { GET: getWords } = await import('../vocab/route.ts');
 
 const headers = { 'x-vocab-sheet-id': 'sheet-1' };
 const open = async (query = '') => {
-  const response = await GET(new Request(`http://localhost/api/story${query}`, { headers }));
-  return { status: response.status, ...((await response.json()) as StoryResponse) };
+  const response = await GET(new Request(`http://localhost/api/feed${query}`, { headers }));
+  return { status: response.status, ...((await response.json()) as SheetFeedResponse) };
 };
-const done = async (rowNumber: unknown, id: unknown) => {
-  const body = JSON.stringify({ rowNumber, id });
-  return (await POST(new Request('http://localhost/api/story/done', { method: 'POST', headers, body }))).status;
+const done = async (rowNumber: unknown, id: unknown, answer?: unknown) => {
+  const body = JSON.stringify({ rowNumber, id, answer });
+  return (await POST(new Request('http://localhost/api/feed/done', { method: 'POST', headers, body }))).status;
 };
 
 beforeEach(() => {
@@ -40,8 +40,8 @@ test('the feed lists the texts in its own order, without the ones that are done'
   const { upNext, caughtUp } = await open();
   assert.equal(caughtUp, false);
   assert.deepEqual(upNext, [
-    { rowNumber: 3, id: 'm-2', story: 'Metsä', title: 'Toinen', text: 'Kaksi.', done: false },
-    { rowNumber: 4, id: 'm-3', story: 'Metsä', title: 'Kolmas', text: 'Kolme.', done: false },
+    { kind: 'text', rowNumber: 3, id: 'm-2', story: 'Metsä', title: 'Toinen', text: 'Kaksi.' },
+    { kind: 'text', rowNumber: 4, id: 'm-3', story: 'Metsä', title: 'Kolmas', text: 'Kolme.' },
   ]);
   assert.equal((await open('?count=1')).upNext.length, 1);
 });
@@ -90,6 +90,34 @@ test('the Done column is added when needed, after the others', async () => {
   assert.match(String(google.tabs.Feed[2][2]), /T/);
 });
 
+test('texts, questions and places for words come in the order of the feed', async () => {
+  google.tabs.Quiz = [
+    ['ID', 'Question', 'Right', 'Wrong 1', 'Wrong 2'],
+    ['q-1', 'Montako?', 'yksi', 'kaksi', 'kolme'],
+    ['q-2', 'Kuka?', 'Matti', 'Matti'],
+  ];
+  google.tabs.Feed = [['Item', 'Done'], ['q-1'], ['m-1'], ['Anki'], ['q-2'], ['m-2'], ['anki']];
+  const { upNext } = await open('?count=1');
+  assert.deepEqual(upNext, [
+    { kind: 'quiz', rowNumber: 2, id: 'q-1', prompt: 'Montako?', lang: 'fi', options: ['yksi', 'kaksi', 'kolme'] },
+    { kind: 'text', rowNumber: 3, id: 'm-1', story: 'Metsä', title: 'Ensimmäinen', text: 'Yksi.' },
+    { kind: 'anki', rowNumber: 4, id: 'Anki' },
+  ], 'the question with two equal options is skipped');
+});
+
+test('an answer is saved next to Done, and a repeated item is marked once', async () => {
+  google.tabs.Feed = [['Item', 'Done'], ['anki', '2026-12-29'], ['m-1'], ['anki'], ['anki']];
+  assert.equal(await done(4, 'anki', 'kissa: good'), 200);
+  assert.deepEqual(google.tabs.Feed[0], ['Item', 'Done', 'Answer']);
+  assert.equal(google.tabs.Feed[3][2], 'kissa: good');
+  assert.deepEqual([google.tabs.Feed[1], google.tabs.Feed[2], google.tabs.Feed[4]], [['anki', '2026-12-29'], ['m-1'], ['anki']]);
+
+  // Shown in row 3, where there is a text now: the next one still to do is meant.
+  assert.equal(await done(3, 'anki', 'talo: again'), 200);
+  assert.equal(google.tabs.Feed[4][2], 'talo: again');
+  assert.equal(google.tabs.Feed[1][2], undefined);
+});
+
 test('missing tabs, an empty feed and a finished story are told apart', async () => {
   google.tabs.Feed = google.tabs.Feed.slice(0, 2);
   assert.deepEqual(await open(), { status: 200, upNext: [], caughtUp: true });
@@ -100,6 +128,7 @@ test('missing tabs, an empty feed and a finished story are told apart', async ()
 });
 
 test('the words are never looked for in the tabs of the feed', async () => {
+  google.tabs.Quiz = [['ID', 'Question']];
   google.title = 'Sanat'; // the other tabs come first in this sheet
   const response = await getWords(new Request('http://localhost/api/vocab', { headers }));
   const { items } = (await response.json()) as { items: { word: string }[] };
@@ -110,6 +139,7 @@ test('bad requests, signed-out readers and unreachable sheets are reported', asy
   for (const count of ['0', '1.5', 'all', '1000']) assert.equal((await open(`?count=${count}`)).status, 400);
   assert.equal(await done('3', 'm-2'), 400);
   assert.equal(await done(3, ''), 400);
+  assert.equal(await done(3, 'm-2', 'x'.repeat(501)), 400);
   google.id = 'deleted';
   assert.equal((await open()).status, 502);
   google.signedIn = false;

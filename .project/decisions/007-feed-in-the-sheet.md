@@ -19,16 +19,17 @@ Alternatives considered:
 - **Files in the repository**: rejected. The code is public and the retellings are private.
 
 ## Decision
-- A `Content` tab holds the texts, each with an `ID`. A `Feed` tab lists those IDs in reading order (Mahee's idea).
-- One `Feed` row is one card. It is done only when the reader taps Done, never by scrolling or refreshing.
-- Words to practise aren't listed in `Feed`. The app picks the due ones, as that changes daily.
-- The app doesn't know who writes the rows. The format is in [docs/story-feed.md](../../docs/story-feed.md).
-- The app writes only the `Done` column of `Feed`. It never adds, moves or removes rows.
+- A `Feed` tab is the order of cards, set by Mahee or an AI. It refers to blocks in other tabs by `ID`: texts in
+  `Content`, questions in `Quiz` (Mahee's idea). The app adds nothing in between.
+- One `Feed` row is one card. It is done only by tapping Done, answering or grading, never by scrolling or refreshing.
+- `anki` in `Feed` is a place for a due word. The app picks which one, as that changes daily.
+- The app doesn't know who writes the rows. The format is in [docs/sheet-feed.md](../../docs/sheet-feed.md).
+- The app writes only the `Done` and `Answer` columns of `Feed`. It never adds, moves or removes rows.
 
 ## Consequences
 - Easier: the same place on every device, and any AI or person can write the next text. New kinds of item can
   get a tab of their own and be listed in `Feed` too.
-- Harder: a new text needs a row in both tabs.
+- Harder: a new text or question needs a row in its own tab and in `Feed`.
 - Harder: reading the story needs sign-in, and the sheet link once per device.
-- The tab with the words is "Vocabulary", or else the first tab not named `Content` or `Feed`.
-- Storage sits behind `StoryRepository`. Reconsider a database if many people share content or the sheet gets slow.
+- The tab with the words is "Vocabulary", or else the first tab not named `Content`, `Quiz` or `Feed`.
+- Storage sits behind `SheetFeedRepository`. Reconsider a database if many people share content or the sheet gets slow.

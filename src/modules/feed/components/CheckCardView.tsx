@@ -7,8 +7,8 @@ import Card from './Card';
 
 interface Props {
   id: string;
-  /** The post's author, or the story. */
-  about: string;
+  /** Who wrote the text it is about. */
+  about?: string;
   check: Check;
   /** The chosen option, once answered. */
   chosen?: string;
@@ -21,7 +21,7 @@ export default function CheckCardView({ id, about, check, chosen, onAnswer, look
   const promptClass = 'text-lg font-semibold text-gray-900';
   return (
     <Card>
-      <p className="mb-2 text-sm text-gray-600">About the text · {about}</p>
+      <p className="mb-2 text-sm text-gray-600">{about ? `About the text · ${about}` : 'Question'}</p>
       {check.promptLang === 'fi' ? (
         <TappableText id={`${id}:prompt`} text={check.prompt} lookup={lookup} onWordTap={onWordTap} className={promptClass} />
       ) : (

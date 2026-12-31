@@ -9,16 +9,16 @@ Open the app and carry on with the story, on any device.
 
 - The feed is the first page. The reader moved to `/read`
 - It opens with the next texts from the sheet that aren't done yet
-- One flashcard with an own word follows each text
+- The sheet decides the order of texts, questions and flashcards
 - Looked-up words can be added to the sheet at the end of a set
 
 ## Done when
 Mahee has read a text on one device and carried on from there on another.
 
 ## Outputs
-- [story module](../../src/modules/story/), reading texts and marking them done
-- [docs/story-feed.md](../../docs/story-feed.md), how to write a text, with instructions for an AI
-- [[007-story-in-the-sheet]]
+- [sheet-feed module](../../src/modules/sheet-feed/), reading the feed and marking items done
+- [docs/sheet-feed.md](../../docs/sheet-feed.md), how to write the feed, with instructions for an AI
+- [[007-feed-in-the-sheet]]
 
 ## Log
 - 2026-12-30: Mahee: use the sheet for content too, resume on any device, least resistance on opening.
@@ -41,3 +41,10 @@ Mahee has read a text on one device and carried on from there on another.
   - Questions about a text are not shown for now. They become items of their own in step 3.
 - 2026-12-31: Next, each after Mahee has tried the one before: step 2, a `Log` tab with what was
   answered. Step 3, questions as items in `Feed`. Then an AI that adds texts on a schedule [ai].
+- 2026-12-31: Mahee: the order of cards is set in `Feed`, by them or an AI: content, quiz, content,
+  content, quiz [human].
+- 2026-12-31: So step 3 came before step 2 [ai].
+  - Questions live in a `Quiz` tab. `anki` in `Feed` is a flashcard. The app adds none by itself any
+    more, except between short posts.
+  - The answer is saved in the row's `Answer` column. The `Log` tab is still open: also for words
+    looked up, which are lost on a refresh now.

@@ -1,9 +1,13 @@
 import { LEVELS, type Level, type Post } from '../../content/posts/types.ts';
 import type { FeedPreferences, Frequency } from '../preferences.ts';
-import type { Check, FeedCard, TextCard, WordQuiz } from '../types.ts';
+import type { FeedItem, ItemRef } from '../../sheet-feed/types.ts';
+import type { Check, FeedCard, WordQuiz } from '../types.ts';
+import { checkFrom } from './checks.ts';
 
-/** What follows a text, and how often. */
-export type Rhythm = Pick<FeedPreferences, 'postChecks' | 'wordsPerText'>;
+/** What follows a short post, and how often. */
+export interface Rhythm extends Pick<FeedPreferences, 'postChecks'> {
+  wordsPerPost: number;
+}
 
 const isTurn = (every: Frequency, posts: number): boolean => every !== 0 && posts % every === 0;
 
@@ -38,35 +42,59 @@ export function repickAfter(
   return [...kept, ...pickPosts(posts, level, skip, batch.length - kept.length)];
 }
 
-/** The reader's words that follow the `index`th text. */
-function wordCards(quiz: WordQuiz, index: number, perText: number): FeedCard[] {
-  if (quiz.status === 'none') return index === 0 ? [{ kind: 'notice', id: 'notice', reason: quiz.reason }] : [];
-  if (quiz.status === 'off') return [];
-  return Array.from({ length: perText }, (_, i) => index * perText + i).flatMap((slot): FeedCard[] => {
-    const id = `word:${slot}`;
-    // While loading, every slot is held open, so the cards below don't move when the words arrive.
-    if (quiz.status === 'loading') return [{ kind: 'loading', id }];
-    const exercise = quiz.exercises[slot];
-    return exercise ? [{ id, ...exercise }] : [];
-  });
+/** The card for one of the reader's words, in the `slot`th place for one. Null when there's nothing to show. */
+function wordCard(quiz: WordQuiz, slot: number, id: string): FeedCard | null {
+  switch (quiz.status) {
+    case 'off':
+      return null;
+    // While loading, every place is held open, so the cards below don't move when the words arrive.
+    case 'loading':
+      return { kind: 'loading', id };
+    // Said once, not in every place.
+    case 'none':
+      return slot === 0 ? { kind: 'notice', id: 'notice', reason: quiz.reason } : null;
+    case 'ready':
+      return quiz.exercises[slot] ? { id, ...quiz.exercises[slot] } : null;
+  }
 }
 
-/** Lays a set out as cards: texts, each with its questions in the chosen rhythm, and a finish line. */
+const FINISH: FeedCard = { kind: 'finish', id: 'finish' };
+
+/** Lays out short posts: each with its questions in the chosen rhythm, and a finish line. */
 export function buildCards(
-  texts: TextCard[],
+  posts: Post[],
   checkFor: (post: Post) => Check | null,
   quiz: WordQuiz,
-  rhythm: Rhythm,
+  { postChecks, wordsPerPost }: Rhythm,
 ): FeedCard[] {
-  const cards = texts.flatMap((text, i): FeedCard[] => {
-    const check = text.kind === 'post' && isTurn(rhythm.postChecks, i + 1) ? checkFor(text.post) : null;
+  const cards = posts.flatMap((post, i): (FeedCard | null)[] => {
+    const check = isTurn(postChecks, i + 1) ? checkFor(post) : null;
+    const slots = Array.from({ length: wordsPerPost }, (_, n) => i * wordsPerPost + n);
     return [
-      text,
-      ...(check && text.kind === 'post'
-        ? [{ kind: 'check' as const, id: `check:${text.id}`, about: text.post.author, check }]
-        : []),
-      ...wordCards(quiz, i, rhythm.wordsPerText),
+      { kind: 'post', id: post.id, post },
+      check && { kind: 'check', id: `check:${post.id}`, about: post.author, check },
+      ...slots.map((slot) => wordCard(quiz, slot, `word:${slot}`)),
     ];
   });
-  return [...cards, { kind: 'finish', id: 'finish' }];
+  return [...cards.filter((card) => card !== null), FINISH];
+}
+
+/** The id of the card that shows a row of the sheet's feed. */
+export const cardIdOf = ({ rowNumber }: ItemRef): string => `row:${rowNumber}`;
+
+/** Lays out the sheet's feed exactly in its own order, and a finish line. */
+export function buildSheetCards(items: FeedItem[], quiz: WordQuiz): FeedCard[] {
+  let slot = 0;
+  const cards = items.map((item): FeedCard | null => {
+    const id = cardIdOf(item);
+    switch (item.kind) {
+      case 'text':
+        return { kind: 'text', id, item };
+      case 'quiz':
+        return { kind: 'check', id, check: checkFrom(item, item.id) };
+      case 'anki':
+        return wordCard(quiz, slot++, id);
+    }
+  });
+  return [...cards.filter((card) => card !== null), FINISH];
 }

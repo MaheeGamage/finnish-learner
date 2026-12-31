@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { createGoogleSheetsStoryRepository } from '@/modules/story/adapters/GoogleSheetsStoryRepository';
-import type { StoryResponse } from '@/modules/story/types';
+import { createGoogleSheetsFeedRepository } from '@/modules/sheet-feed/adapters/GoogleSheetsFeedRepository';
+import { nextItems } from '@/modules/sheet-feed/nextItems';
+import type { SheetFeedResponse } from '@/modules/sheet-feed/types';
 
 const SHEET_ID_HEADER = 'x-vocab-sheet-id';
 
 const DEFAULT_COUNT = 5;
 const MAX_COUNT = 50;
 
-// GET /api/story?count= — the next parts of the story in the user's sheet.
+// GET /api/feed?count= — the next items of the feed in the user's sheet, with up to `count` texts.
 export async function GET(request: Request) {
   const session = await auth();
   if (!session || session.error) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
@@ -22,12 +23,12 @@ export async function GET(request: Request) {
   }
 
   try {
-    const parts = await createGoogleSheetsStoryRepository(sheetId).list();
-    const unread = parts.filter((part) => !part.done);
+    const rows = await createGoogleSheetsFeedRepository(sheetId).list();
+    const undone = rows.filter(({ done }) => !done).map(({ item }) => item);
     return NextResponse.json({
-      upNext: unread.slice(0, count),
-      caughtUp: parts.length > 0 && unread.length === 0,
-    } satisfies StoryResponse);
+      upNext: nextItems(undone, count),
+      caughtUp: rows.length > 0 && undone.length === 0,
+    } satisfies SheetFeedResponse);
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 502 });
   }
