@@ -8,6 +8,9 @@ export { default as TranslatableWord } from './components/TranslatableWord';
 export { default as TranslatableText } from './components/TranslatableText';
 export { default as ContentSelector } from './components/ContentSelector';
 export { default as SelectionTranslationPopup } from './components/SelectionTranslationPopup';
+export { default as TappableText } from './components/TappableText';
+export { useWordLookup } from './hooks/useWordLookup';
+export type { KnownMeaning, WordLookup, WordTap } from './hooks/useWordLookup';
 
 export { lookupWord, meaningOf } from './lookupWord';
 
@@ -33,4 +36,4 @@ export {
 } from './storage';
 export type { LastTranslatedRange } from './storage';
 
-export { takeTextFromUrl } from './textFromUrl';
+export { parseTextFromUrl, takeTextFromUrl } from './textFromUrl';

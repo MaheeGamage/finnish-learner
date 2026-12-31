@@ -15,7 +15,9 @@ const REPLACED = {
   '@/lib/googleSheetsClient': FAKE_GOOGLE,
   // The public API also exports React components, which Node cannot load.
   '@/modules/vocab-store': new URL('modules/vocab-store/sheetSettings.ts', SRC).href,
+  '@/modules/content': new URL('modules/content/index.ts', SRC).href,
   'next/server': 'next/server.js',
+  'next/cache': 'next/cache.js',
 };
 
 registerHooks({

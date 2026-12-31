@@ -3,6 +3,7 @@ import type { sheets_v4 } from 'googleapis';
 import type { VocabRepository } from '../ports/VocabRepository';
 import type { VocabLookup } from '../vocabStorage';
 import { addVocabRow, hasWord } from './sheetRows';
+import { findVocabTab } from './tabs';
 
 const REQUIRED_HEADERS = ['Finnish', 'Translation'] as const;
 // App-owned columns the app may create/write. Per decision 004 `Status` is NOT app-owned —
@@ -19,11 +20,8 @@ export async function getOrProvisionHeaders(
   spreadsheetId: string,
 ): Promise<{ sheetName: string; headers: HeaderMap }> {
   const meta = await sheets.spreadsheets.get({ spreadsheetId });
-  const sheet =
-    meta.data.sheets?.find((s) => s.properties?.title === 'Vocabulary') ??
-    meta.data.sheets?.[0];
-  if (!sheet?.properties?.title) throw new Error('Spreadsheet has no sheets');
-  const sheetName = sheet.properties.title;
+  const sheetName = findVocabTab(meta.data.sheets);
+  if (!sheetName) throw new Error('Spreadsheet has no sheets');
 
   const headerRange = `'${sheetName}'!1:1`;
   const headerRes = await sheets.spreadsheets.values.get({ spreadsheetId, range: headerRange });
@@ -71,10 +69,7 @@ export async function validateVocabSheet(spreadsheetId: string): Promise<SheetVa
   try {
     const sheets = await getSheetsClient();
     const meta = await sheets.spreadsheets.get({ spreadsheetId });
-    const sheet =
-      meta.data.sheets?.find((s) => s.properties?.title === 'Vocabulary') ??
-      meta.data.sheets?.[0];
-    const sheetName = sheet?.properties?.title;
+    const sheetName = findVocabTab(meta.data.sheets);
     if (!sheetName) return { ok: false, reason: 'unreachable', message: 'Spreadsheet has no sheets' };
 
     const headerRes = await sheets.spreadsheets.values.get({

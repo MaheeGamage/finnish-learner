@@ -6,13 +6,15 @@ A personal Finnish learning app — read Finnish text with interactive word-by-w
 
 ## Features
 
-- **Hover translation** — hover over any word to see its translation in a tooltip
-- **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
-- **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)
-- **Paste your own text** — or type anything directly into the input area
-- **Open text from a link** — `/#text=...` opens the reader with that text, no pasting
-- **Four translation modes** — Hover & Selection / Hover Only / Selection Only / Off
-- **Session persistence** — the app restores your text and mode on refresh
+- **Feed**: the first page. What you or an AI laid out in your Google Sheet, on any device: short texts, questions and flashcards with your own words. Without it, short posts at your level. What you look up and answer can be logged in the sheet too. See [docs/sheet-feed.md](docs/sheet-feed.md)
+- **Reader** (`/read`): translate any text while you read it:
+  - **Hover translation** — hover over any word to see its translation in a tooltip
+  - **Selection translation** — select a word, phrase, or sentence to get a subtitle-style popup at the bottom of the screen
+  - **Content library** — pick from a curated set of Finnish reading texts (beginner → advanced)
+  - **Paste your own text** — or type anything directly into the input area
+  - **Open text from a link** — `/#text=...` opens the reader with that text, no pasting
+  - **Four translation modes** — Hover & Selection / Hover Only / Selection Only / Off
+  - **Session persistence** — the app restores your text and mode on refresh
 
 ---
 
@@ -48,7 +50,9 @@ Other users get the `stable` branch, not `main`. See [docs/releasing.md](docs/re
 
 ---
 
-## How to Use
+## How to Use the Reader
+
+Open **Read** in the top bar.
 
 1. **Input mode** — paste Finnish text into the textarea, or click **"Select Content"** to browse the library
 2. Click **"Start Learning"** to enter learning mode
@@ -113,6 +117,20 @@ Finnish text here...
 ```
 
 The filename (without `.md`) becomes the content ID. No code changes needed — the app auto-discovers all files in the directory.
+
+Feed posts live in `public/content/finnish-feed/`, at most 50 words each. The first option is the right answer; the app shuffles them. Write the question in English for A1 and in Finnish above that. `npm test` checks the files. These questions show only if turned on in Settings.
+
+```markdown
+---
+author: Liisa
+emoji: "☕"
+level: A1 | A2 | B1
+question: What is the cat doing?
+options: [Sleeping, Eating, Looking outside]
+---
+
+Kissa nukkuu tuolilla.
+```
 
 ---
 

@@ -79,6 +79,7 @@ system until something actually needs it.
 | `Translator` | `translation` | [`ports/Translator.ts`](../src/modules/translation/ports/Translator.ts) | [`GoogleTranslateAdapter`](../src/modules/translation/adapters/GoogleTranslateAdapter.ts) | DeepL, Azure |
 | `Dictionary` | `translation` | [`ports/Dictionary.ts`](../src/modules/translation/ports/Dictionary.ts) | [`WiktionaryDictionary`](../src/modules/translation/adapters/WiktionaryDictionary.ts) | other lexical API |
 | `ContentSource` | `content` | [`ports/ContentSource.ts`](../src/modules/content/ports/ContentSource.ts) | [`LocalFilesContentSource`](../src/modules/content/adapters/LocalFilesContentSource.ts) | remote, AI-generated |
+| `PostSource` | `content` | [`ports/PostSource.ts`](../src/modules/content/ports/PostSource.ts) | [`FilePostSource`](../src/modules/content/adapters/FilePostSource.ts), [`SplitPostSource`](../src/modules/content/adapters/SplitPostSource.ts) (cuts up any `ContentSource`) | AI-generated |
 | `VocabRepository` | `vocab-store` | [`ports/VocabRepository.ts`](../src/modules/vocab-store/ports/VocabRepository.ts) | [`LocalStorageVocabRepository`](../src/modules/vocab-store/adapters/LocalStorageVocabRepository.ts) | Google Sheet |
 
 **Translator vs Dictionary are different ports, not one.** A translator says what a word

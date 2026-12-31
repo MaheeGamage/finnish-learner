@@ -17,6 +17,8 @@ import { parseBooleanEnv } from './booleanEnv.ts';
 // runner. The module owns its shape, defaults and validator; this table only says where it lives.
 import { DEFAULT_TUNING, parseTuning } from '../modules/vocab-test/settings.ts';
 import type { TuningConfig } from '../modules/vocab-test/settings.ts';
+import { DEFAULT_PREFERENCES, parsePreferences } from '../modules/feed/preferences.ts';
+import type { FeedPreferences } from '../modules/feed/preferences.ts';
 
 export const CLIENT_CONFIG_ENTRIES = {
   /**
@@ -37,6 +39,14 @@ export const CLIENT_CONFIG_ENTRIES = {
     // is deliberately NOT read — see the task log; a device's saved tuning resets once, to Standard.
     localStorageKey: 'srs_tuning',
     parse: parseTuning,
+    userOverride: true,
+  }),
+
+  /** How the reader wants the feed, as one value, validated by the feed module (task-024). */
+  FEED_PREFERENCES: defineEntry<FeedPreferences>({
+    defaultValue: DEFAULT_PREFERENCES,
+    localStorageKey: 'feed_preferences',
+    parse: parsePreferences,
     userOverride: true,
   }),
 };

@@ -45,6 +45,17 @@ export interface QuizSessionResponse {
   cards: QuizCard[];
 }
 
+/** A word asked for by name, with its card. Null when the word isn't in the sheet. */
+export interface NamedCard {
+  word: string;
+  card: QuizCard | null;
+}
+
+export interface QuizCardsResponse {
+  named: NamedCard[]; // in the order they were asked for
+  due: QuizCard[];
+}
+
 export interface QuizResultRequest {
   rowNumber: number;
   lastTested: string | null;

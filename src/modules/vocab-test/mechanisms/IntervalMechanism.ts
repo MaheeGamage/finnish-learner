@@ -40,7 +40,11 @@ export function createIntervalMechanism(
       } else if (grade === 'again') {
         interval = config.firstReview.again; // failed — short interval, but still being learned
       } else {
-        interval = Math.max(prev + 1, Math.round(prev * config.multiplier[grade]));
+        const grow = (from: number) => Math.round(from * config.multiplier[grade]);
+        const elapsed = (now.getTime() - Date.parse(item.lastTested ?? '')) / 1000;
+        // Tested before it was due: only the time it was really remembered counts, or a word met many
+        // times in one day would seem known. The Test page only shows words that are due.
+        interval = elapsed < prev ? Math.max(prev, grow(elapsed)) : Math.max(prev + 1, grow(prev));
       }
       return { lastTested: now.toISOString(), intervalSeconds: interval };
     },

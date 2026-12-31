@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [
-  { href: '/', label: 'Read' },
+  { href: '/', label: 'Feed' },
+  { href: '/read', label: 'Read' },
   { href: '/test', label: 'Test' },
   { href: '/settings', label: 'Settings' },
 ];
@@ -16,7 +17,7 @@ interface Props {
   onNavigate?: () => void;
 }
 
-// Top-bar primary navigation. /test and /settings are standalone routes.
+// Top-bar primary navigation. Each is a standalone route.
 export default function NavLinks({ vertical = false, onNavigate }: Props) {
   const pathname = usePathname();
   return (
